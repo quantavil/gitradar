@@ -65,9 +65,10 @@
     max-width: 100%;
     min-height: 40px;
     padding: 4px 6px 4px 18px;
+    border: 1px solid var(--hair-2);
     border-radius: 22px;
-    background: var(--ink);
-    color: var(--bg);
+    background: var(--panel);
+    color: var(--ink);
     box-shadow: var(--shadow);
     font-size: 13.5px;
     font-weight: 500;
@@ -93,10 +94,6 @@
   }
 
   .btn-action:hover {
-    background: color-mix(in oklab, var(--bg) 18%, transparent);
-  }
-
-  .btn-action:focus-visible {
-    outline: 2px solid var(--bg);
+    background: var(--sel);
   }
 </style>

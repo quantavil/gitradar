@@ -104,7 +104,13 @@
     contain-intrinsic-size: auto 84px;
   }
 
+  /* The ring goes on the face: on the row itself the face paints over all but its corners. */
   .row:focus-visible {
+    outline: none;
+  }
+
+  .row:focus-visible .face {
+    outline: 2px solid var(--ink);
     outline-offset: -2px;
   }
 
@@ -169,8 +175,8 @@
     border-bottom: 1px solid var(--hair);
   }
 
-  /* Filled rows join into one block, so they carry no divider. */
-  .row:is(.on, .hl) .face::after {
+  /* Filled rows join into one block, and a focused one has its ring: neither carries a divider. */
+  .row:is(.on, .hl, :focus-visible) .face::after {
     content: none;
   }
 
