@@ -1,18 +1,18 @@
-// One toast at a time, shared by every view so Saved and Seen can offer Undo like Discover does.
+export interface ToastAction {
+  label: string
+  run: () => void
+}
+
 class ToastStore {
-  #current = $state<{ id: number; message: string } | null>(null)
-  #seq = 0
+  current = $state.raw<{ id: number; message: string; action?: ToastAction } | null>(null)
+  #id = 0
 
-  get current(): { id: number; message: string } | null {
-    return this.#current
-  }
-
-  show(message: string): void {
-    this.#current = { id: ++this.#seq, message }
+  show(message: string, action?: ToastAction): void {
+    this.current = { id: ++this.#id, message, action }
   }
 
   clear(): void {
-    this.#current = null
+    this.current = null
   }
 }
 

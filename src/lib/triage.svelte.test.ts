@@ -1,28 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { createMemoryAdapter, patchPrefs, readPrefs, Triage, type KeyValueAdapter } from './triage.svelte'
+import { testRepo } from './test-repo'
 import type { Repo } from './types'
 
 const T0 = Date.parse('2026-10-18T12:00:00Z')
 const PREFS_KEY = 'rr:prefs'
 
-function repo(fullName: string): Repo {
-  return {
-    period_key: '2026-10-18',
-    rank: 1,
-    score: 1,
-    full_name: fullName,
-    github_url: `https://github.com/${fullName}`,
-    description: '',
-    language: 'Rust',
-    stars_total: 1,
-    stars_gained: 1,
-    forks_total: 0,
-    forks_gained: 0,
-    created_at: '2026-01-01T00:00:00Z',
-    tags: [],
-    social_mention_platforms: [],
-  }
-}
+const repo = (fullName: string): Repo => testRepo(fullName, { language: 'Rust', created_at: '2026-01-01T00:00:00Z' })
 
 // Storage blocking and quota errors surface through Storage's own methods, so a plain object is enough here.
 function fakeLocalStorage(initial: Record<string, string> = {}): Storage {
@@ -73,13 +57,13 @@ describe('Triage', () => {
     const triage = await readyTriage()
     const alpha = repo('org/alpha')
 
-    triage.dismiss(alpha)
-    expect(triage.isSeen('ORG/alpha')).toBe(true)
+    triage.hide(alpha)
+    expect(triage.isHidden('ORG/alpha')).toBe(true)
     expect(triage.isSaved('org/alpha')).toBe(false)
 
     triage.save(alpha)
     expect(triage.isSaved('org/alpha')).toBe(true)
-    expect(triage.isSeen('org/alpha')).toBe(false)
+    expect(triage.isHidden('org/alpha')).toBe(false)
     expect(triage.saved.map((entry) => entry.repo.full_name)).toEqual(['org/alpha'])
   })
 
@@ -98,27 +82,27 @@ describe('Triage', () => {
   it('unsave and restore remove repos from their collection', async () => {
     const triage = await readyTriage()
     triage.save(repo('org/alpha'))
-    triage.dismiss(repo('org/beta'))
+    triage.hide(repo('org/beta'))
 
     triage.unsave('ORG/alpha')
-    triage.restore('org/BETA')
+    triage.unhide('org/BETA')
     expect(triage.saved).toEqual([])
-    expect(triage.seen).toEqual([])
+    expect(triage.hidden).toEqual([])
   })
 
   it('orders collections newest first by action time', async () => {
     const triage = await readyTriage()
-    triage.dismiss(repo('org/old'))
+    triage.hide(repo('org/old'))
     vi.setSystemTime(T0 + 60_000)
-    triage.dismiss(repo('org/new'))
+    triage.hide(repo('org/new'))
 
-    expect(triage.seen.map((entry) => entry.repo.full_name)).toEqual(['org/new', 'org/old'])
-    expect(triage.seen.map((entry) => entry.at)).toEqual([T0 + 60_000, T0])
+    expect(triage.hidden.map((entry) => entry.repo.full_name)).toEqual(['org/new', 'org/old'])
+    expect(triage.hidden.map((entry) => entry.at)).toEqual([T0 + 60_000, T0])
   })
 
   it('undo reverts a save and restores the seen entry it replaced with its original time', async () => {
     const triage = await readyTriage()
-    triage.dismiss(repo('org/alpha'))
+    triage.hide(repo('org/alpha'))
     vi.setSystemTime(T0 + 5000)
     triage.save(repo('org/alpha'))
 
@@ -126,46 +110,46 @@ describe('Triage', () => {
     triage.undo()
 
     expect(triage.isSaved('org/alpha')).toBe(false)
-    expect(triage.seen).toEqual([{ repo: repo('org/alpha'), at: T0 }])
-    expect(triage.lastAction).toEqual({ kind: 'dismiss', repo: repo('org/alpha') })
+    expect(triage.hidden).toEqual([{ repo: repo('org/alpha'), at: T0 }])
+    expect(triage.lastAction).toEqual({ kind: 'hide', repo: repo('org/alpha') })
 
     triage.undo()
-    expect(triage.isSeen('org/alpha')).toBe(false)
+    expect(triage.isHidden('org/alpha')).toBe(false)
     expect(triage.lastAction).toBeNull()
   })
 
-  it('dismissMany marks every repo seen and one undo reverses the whole batch', async () => {
+  it('hideMany marks every repo seen and one undo reverses the whole batch', async () => {
     const triage = await readyTriage()
-    triage.dismiss(repo('org/earlier'))
-    triage.dismissMany([repo('org/a'), repo('org/b'), repo('org/c')])
-    expect(triage.seen).toHaveLength(4)
+    triage.hide(repo('org/earlier'))
+    triage.hideMany([repo('org/a'), repo('org/b'), repo('org/c')])
+    expect(triage.hidden).toHaveLength(4)
 
     triage.undo()
-    expect(triage.seen.map((e) => e.repo.full_name)).toEqual(['org/earlier'])
+    expect(triage.hidden.map((e) => e.repo.full_name)).toEqual(['org/earlier'])
     expect(triage.lastAction?.repo.full_name).toBe('org/earlier')
   })
 
   it('one undo reverses a bulk dismiss larger than the undo limit', async () => {
     const triage = await readyTriage()
-    triage.dismissMany(Array.from({ length: 25 }, (_, index) => repo(`org/repo-${index}`)))
-    expect(triage.seen).toHaveLength(25)
+    triage.hideMany(Array.from({ length: 25 }, (_, index) => repo(`org/repo-${index}`)))
+    expect(triage.hidden).toHaveLength(25)
 
     triage.undo()
-    expect(triage.seen).toHaveLength(0)
+    expect(triage.hidden).toHaveLength(0)
     expect(triage.lastAction).toBeNull()
   })
 
   it('lastAction skips records whose effect is gone', async () => {
     const triage = await readyTriage()
-    triage.dismiss(repo('org/alpha'))
+    triage.hide(repo('org/alpha'))
     vi.setSystemTime(T0 + 1)
-    triage.dismiss(repo('org/beta'))
+    triage.hide(repo('org/beta'))
     expect(triage.lastAction?.repo.full_name).toBe('org/beta')
 
-    triage.clearSeen()
+    triage.clearHidden()
     expect(triage.lastAction).toBeNull()
 
-    triage.dismiss(repo('org/gamma'))
+    triage.hide(repo('org/gamma'))
     expect(triage.lastAction?.repo.full_name).toBe('org/gamma')
   })
 
@@ -173,13 +157,13 @@ describe('Triage', () => {
     const triage = await readyTriage()
     for (let index = 0; index < 25; index += 1) {
       vi.setSystemTime(T0 + index)
-      triage.dismiss(repo(`org/repo-${index}`))
+      triage.hide(repo(`org/repo-${index}`))
     }
-    expect(triage.seen).toHaveLength(25)
+    expect(triage.hidden).toHaveLength(25)
 
     for (let index = 0; index < 20; index += 1) triage.undo()
 
-    expect(triage.seen.map((entry) => entry.repo.full_name)).toEqual([
+    expect(triage.hidden.map((entry) => entry.repo.full_name)).toEqual([
       'org/repo-4',
       'org/repo-3',
       'org/repo-2',
@@ -191,26 +175,26 @@ describe('Triage', () => {
 
   it('skips undo records whose effect was already reversed by another action', async () => {
     const triage = await readyTriage()
-    triage.dismiss(repo('org/alpha'))
-    triage.dismiss(repo('org/beta'))
-    triage.clearSeen()
+    triage.hide(repo('org/alpha'))
+    triage.hide(repo('org/beta'))
+    triage.clearHidden()
 
     triage.undo()
-    expect(triage.isSeen('org/alpha')).toBe(false)
-    expect(triage.isSeen('org/beta')).toBe(false)
+    expect(triage.isHidden('org/alpha')).toBe(false)
+    expect(triage.isHidden('org/beta')).toBe(false)
     expect(triage.lastAction).toBeNull()
   })
 
   it('undoes an unsave and a restore by putting the entry back', async () => {
     const triage = await readyTriage()
     triage.save(repo('org/alpha'))
-    triage.dismiss(repo('org/beta'))
+    triage.hide(repo('org/beta'))
 
-    triage.restore('org/beta')
-    expect(triage.isSeen('org/beta')).toBe(false)
-    expect(triage.lastAction).toEqual({ kind: 'restore', repo: repo('org/beta') })
+    triage.unhide('org/beta')
+    expect(triage.isHidden('org/beta')).toBe(false)
+    expect(triage.lastAction).toEqual({ kind: 'unhide', repo: repo('org/beta') })
     triage.undo()
-    expect(triage.isSeen('org/beta')).toBe(true)
+    expect(triage.isHidden('org/beta')).toBe(true)
 
     triage.unsave('org/alpha')
     expect(triage.isSaved('org/alpha')).toBe(false)
@@ -221,25 +205,25 @@ describe('Triage', () => {
   it('clears saved and seen collections', async () => {
     const triage = await readyTriage()
     triage.save(repo('org/alpha'))
-    triage.dismiss(repo('org/beta'))
+    triage.hide(repo('org/beta'))
 
     triage.clearSaved()
     expect(triage.saved).toEqual([])
-    expect(triage.seen).toHaveLength(1)
+    expect(triage.hidden).toHaveLength(1)
 
-    triage.clearSeen()
-    expect(triage.seen).toEqual([])
+    triage.clearHidden()
+    expect(triage.hidden).toEqual([])
   })
 
   it('persists to storage and restores it for a new instance', async () => {
     const storage = createMemoryAdapter()
     const first = await readyTriage(storage)
     first.save(repo('org/alpha'))
-    first.dismiss(repo('org/beta'))
+    first.hide(repo('org/beta'))
 
     const second = await readyTriage(storage)
     expect(second.isSaved('org/alpha')).toBe(true)
-    expect(second.isSeen('org/beta')).toBe(true)
+    expect(second.isHidden('org/beta')).toBe(true)
   })
 
   it('keeps the in-memory state when storage cannot be read', async () => {
@@ -264,8 +248,8 @@ describe('Triage', () => {
     tabA.save(repo('org/alpha'))
     await until(() => tabB.isSaved('org/alpha'))
 
-    tabB.dismiss(repo('org/beta'))
-    await until(() => tabA.isSeen('org/beta'))
+    tabB.hide(repo('org/beta'))
+    await until(() => tabA.isHidden('org/beta'))
     expect(tabA.isSaved('org/alpha')).toBe(true)
   })
 
@@ -281,7 +265,7 @@ describe('Triage', () => {
   it('exports saved and seen entries as versioned JSON', async () => {
     const triage = await readyTriage()
     triage.save(repo('org/alpha'))
-    triage.dismiss(repo('org/beta'))
+    triage.hide(repo('org/beta'))
 
     expect(JSON.parse(triage.exportJson())).toEqual({
       version: 1,
@@ -293,7 +277,7 @@ describe('Triage', () => {
   it('imports a backup and replaces the current data', async () => {
     const source = await readyTriage()
     source.save(repo('org/alpha'))
-    source.dismiss(repo('org/beta'))
+    source.hide(repo('org/beta'))
     const backup = source.exportJson()
 
     const target = await readyTriage()
@@ -302,7 +286,7 @@ describe('Triage', () => {
 
     expect(target.isSaved('org/previous')).toBe(false)
     expect(target.isSaved('org/alpha')).toBe(true)
-    expect(target.isSeen('org/beta')).toBe(true)
+    expect(target.isHidden('org/beta')).toBe(true)
     expect(target.lastAction).toBeNull()
   })
 

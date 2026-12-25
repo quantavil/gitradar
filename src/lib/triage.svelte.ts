@@ -1,5 +1,6 @@
 import { createStore, get, set } from 'idb-keyval'
 import { isRecord, normalizeRepo } from './repo-schema'
+import { browserStorage, readRecord, writeJson } from './storage'
 import {
   LANGUAGES,
   SORTS,
@@ -20,8 +21,8 @@ export interface Prefs {
 }
 
 type Collection = 'saved' | 'seen'
-type Action = 'save' | 'dismiss'
-type UndoKind = Action | 'unsave' | 'restore'
+type Action = 'save' | 'hide'
+type UndoKind = Action | 'unsave' | 'unhide'
 type Index = ReadonlyMap<string, Entry>
 
 export interface KeyValueAdapter {
@@ -35,8 +36,8 @@ interface UndoRecord {
   at: number
   // Records made by one bulk action share a group, so a single Undo reverses them together.
   group?: number
-  // For save and dismiss: the entry that moved out of the other collection.
-  // For unsave and restore: the entry that was removed, and where it lived.
+  // For save and hide: the entry that moved out of the other collection.
+  // For unsave and unhide: the entry that was removed, and where it lived.
   previous: { collection: Collection; entry: Entry } | null
 }
 
@@ -52,35 +53,17 @@ const MAX_IMPORT_BYTES = 2 * 1024 * 1024
 const UNDO_LIMIT = 20
 
 // Save moves a repo out of Seen and vice versa, so a repo lives in at most one collection.
-const TARGET: Record<Action, Collection> = { save: 'saved', dismiss: 'seen' }
+const TARGET: Record<Action, Collection> = { save: 'saved', hide: 'seen' }
 const OTHER: Record<Collection, Collection> = { saved: 'seen', seen: 'saved' }
 
 const keyOf = (name: string): string => name.toLowerCase()
-
-// Shared by the feed and triage: both persist to the single 'rr:prefs' key.
-function prefsStorage(): Storage | null {
-  try {
-    return typeof localStorage === 'undefined' ? null : localStorage
-  } catch {
-    return null
-  }
-}
-
-function readRawPrefs(): Record<string, unknown> {
-  try {
-    const parsed: unknown = JSON.parse(prefsStorage()?.getItem(PREFS_KEY) ?? 'null')
-    return isRecord(parsed) ? parsed : {}
-  } catch {
-    return {}
-  }
-}
 
 function oneOf<T extends string>(value: unknown, options: readonly T[], fallback: T): T {
   return options.find((option) => option === value) ?? fallback
 }
 
 export function readPrefs(): Prefs {
-  const raw = readRawPrefs()
+  const raw = readRecord(browserStorage(), PREFS_KEY)
   return {
     timeframe: oneOf(
       raw.timeframe,
@@ -105,12 +88,10 @@ export function readPrefs(): Prefs {
   }
 }
 
+// Shared by the feed and triage: both persist to the single 'rr:prefs' key.
 export function patchPrefs(patch: Partial<Prefs>): void {
-  try {
-    prefsStorage()?.setItem(PREFS_KEY, JSON.stringify({ ...readRawPrefs(), ...patch }))
-  } catch {
-    // Blocked or full storage: the preference then lasts for this session only.
-  }
+  const storage = browserStorage()
+  writeJson(storage, PREFS_KEY, { ...readRecord(storage, PREFS_KEY), ...patch })
 }
 
 function applyTheme(theme: Theme): void {
@@ -146,8 +127,7 @@ function indexEntries(entries: Entry[], taken: ReadonlySet<string> = new Set()):
 }
 
 // Maps are replaced rather than mutated: Svelte 5 does not track in-place Map changes.
-const withEntry = (index: Index, key: string, entry: Entry): Index =>
-  new Map(index).set(key, entry)
+const withEntry = (index: Index, key: string, entry: Entry): Index => new Map(index).set(key, entry)
 
 const withoutEntry = (index: Index, key: string): Index => {
   const next = new Map(index)
@@ -207,7 +187,7 @@ export class Triage {
   // Mutations that arrive before IndexedDB has loaded are replayed once it has.
   #queue: (() => void)[] = []
   #savedList = $derived(newestFirst(this.#saved))
-  #seenList = $derived(newestFirst(this.#seen))
+  #hiddenList = $derived(newestFirst(this.#seen))
   // The newest record that undo would actually reverse, so a stale record never names the wrong repo.
   #lastAction = $derived.by(() => {
     const top = this.#undo.findLast((record) => this.#isCurrent(record))
@@ -219,9 +199,7 @@ export class Triage {
   }
 
   constructor(
-    storage: KeyValueAdapter = typeof indexedDB === 'undefined'
-      ? createMemoryAdapter()
-      : createIndexedDbAdapter(),
+    storage: KeyValueAdapter = typeof indexedDB === 'undefined' ? createMemoryAdapter() : createIndexedDbAdapter(),
     channel: BroadcastChannel | null = openChannel(),
   ) {
     this.#storage = storage
@@ -240,8 +218,8 @@ export class Triage {
     return this.#savedList
   }
 
-  get seen(): Entry[] {
-    return this.#seenList
+  get hidden(): Entry[] {
+    return this.#hiddenList
   }
 
   get lastAction(): { kind: UndoKind; repo: Repo } | null {
@@ -262,7 +240,7 @@ export class Triage {
     return this.#saved.has(keyOf(name))
   }
 
-  isSeen(name: string): boolean {
+  isHidden(name: string): boolean {
     return this.#seen.has(keyOf(name))
   }
 
@@ -270,24 +248,24 @@ export class Triage {
     this.#run(() => this.#move(repo, 'save'))
   }
 
-  dismiss(repo: Repo): void {
-    this.#run(() => this.#move(repo, 'dismiss'))
+  hide(repo: Repo): void {
+    this.#run(() => this.#move(repo, 'hide'))
   }
 
-  // Dismisses many repos as one step: one commit, one Undo.
-  dismissMany(repos: Repo[]): void {
-    this.#run(() => {
-      const group = ++this.#group
-      for (const repo of repos) this.#move(repo, 'dismiss', group, false)
-      this.#commit()
-    })
+  // Bulk actions are one step: one commit, one Undo.
+  saveMany(repos: Repo[]): void {
+    this.#run(() => this.#moveMany(repos, 'save'))
+  }
+
+  hideMany(repos: Repo[]): void {
+    this.#run(() => this.#moveMany(repos, 'hide'))
   }
 
   unsave(name: string): void {
     this.#run(() => this.#remove('saved', name))
   }
 
-  restore(name: string): void {
+  unhide(name: string): void {
     this.#run(() => this.#remove('seen', name))
   }
 
@@ -299,12 +277,12 @@ export class Triage {
     this.#run(() => this.#clear('saved'))
   }
 
-  clearSeen(): void {
+  clearHidden(): void {
     this.#run(() => this.#clear('seen'))
   }
 
   exportJson(): string {
-    return JSON.stringify({ version: BACKUP_VERSION, saved: this.saved, seen: this.seen }, null, 2)
+    return JSON.stringify({ version: BACKUP_VERSION, saved: this.saved, seen: this.hidden }, null, 2)
   }
 
   importJson(text: string): ImportResult {
@@ -353,10 +331,7 @@ export class Triage {
     try {
       for (;;) {
         const version = this.#version
-        const [savedValue, seenValue] = await Promise.all([
-          this.#storage.get('saved'),
-          this.#storage.get('seen'),
-        ])
+        const [savedValue, seenValue] = await Promise.all([this.#storage.get('saved'), this.#storage.get('seen')])
         if (version !== this.#version) continue
         const saved = indexEntries(normalizeEntries(savedValue) ?? [])
         this.#saved = saved
@@ -410,6 +385,12 @@ export class Triage {
     if (commit) this.#commit()
   }
 
+  #moveMany(repos: Repo[], action: Action): void {
+    const group = ++this.#group
+    for (const repo of repos) this.#move(repo, action, group, false)
+    this.#commit()
+  }
+
   #pushUndo(record: UndoRecord): void {
     this.#undo = trimUndo([...this.#undo, record])
   }
@@ -420,7 +401,7 @@ export class Triage {
     if (!entry) return
     this.#assign(collection, withoutEntry(this.#index(collection), key))
     this.#pushUndo({
-      kind: collection === 'saved' ? 'unsave' : 'restore',
+      kind: collection === 'saved' ? 'unsave' : 'unhide',
       repo: entry.repo,
       at: Date.now(),
       previous: { collection, entry },
@@ -436,7 +417,7 @@ export class Triage {
 
   // Records whose effect was undone by other means (unsave, another tab) are skipped.
   #isCurrent(record: UndoRecord): boolean {
-    if (record.kind === 'unsave' || record.kind === 'restore') {
+    if (record.kind === 'unsave' || record.kind === 'unhide') {
       const key = keyOf(record.repo.full_name)
       return !this.#saved.has(key) && !this.#seen.has(key)
     }
@@ -464,7 +445,7 @@ export class Triage {
 
   #revert(record: UndoRecord): void {
     const key = keyOf(record.repo.full_name)
-    if (record.kind === 'unsave' || record.kind === 'restore') {
+    if (record.kind === 'unsave' || record.kind === 'unhide') {
       if (record.previous) {
         const { collection, entry } = record.previous
         this.#assign(collection, withEntry(this.#index(collection), key, entry))

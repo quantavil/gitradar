@@ -2,6 +2,11 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
+    <!-- API keys live in this browser, so the page may only talk to the data host and the two AI providers. -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="connect-src 'self' https://quantavil.github.io https://openrouter.ai https://generativelanguage.googleapis.com; object-src 'none'; base-uri 'none'"
+    />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <script>
       // Set data-theme to the stored choice before first paint, matching what triage.theme writes later.
@@ -16,16 +21,12 @@
     </script>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="color-scheme" content="light dark" />
-    <meta name="theme-color" content="#f6f5f1" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#0e0e0d" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#fdfdfc" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f0f0e" media="(prefers-color-scheme: dark)" />
     <title>GitRadar</title>
-    <meta name="description" content="GitRadar — discover trending open-source repositories by timeframe, triage them once, and keep only what matters. Data from the Trendshift static API." />
-
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap"
-      rel="stylesheet"
+    <meta
+      name="description"
+      content="GitRadar — trending open-source repositories by day, week, month and year, with AI highlights using your own key. Data from the Trendshift static API."
     />
   </head>
   <body>

@@ -1,11 +1,5 @@
-import type { Entry, Timeframe } from './types'
+import type { Entry, Option, Timeframe } from './types'
 import { TIMEFRAMES } from './types'
-
-export interface FilterOption {
-  id: string
-  label: string
-  short?: string
-}
 
 export type CollectionSort = 'recent' | 'stars' | 'gained' | 'name'
 
@@ -26,8 +20,7 @@ export function sortEntries(entries: Entry[], sort: CollectionSort): Entry[] {
     recent: byRecent,
     stars: (a, b) => b.repo.stars_total - a.repo.stars_total || byRecent(a, b),
     gained: (a, b) => b.repo.stars_gained - a.repo.stars_gained || byRecent(a, b),
-    name: (a, b) =>
-      a.repo.full_name.localeCompare(b.repo.full_name, 'en', { sensitivity: 'base' }) || byRecent(a, b),
+    name: (a, b) => a.repo.full_name.localeCompare(b.repo.full_name, 'en', { sensitivity: 'base' }) || byRecent(a, b),
   }
   return [...entries].sort(compare[sort])
 }
@@ -42,13 +35,6 @@ export function filterEntries(entries: Entry[], query: string): Entry[] {
   })
 }
 
-/** Index one step from `current` (-1 means nothing selected), clamped to the list; -1 when empty. */
-export function stepIndex(length: number, current: number, delta: number): number {
-  if (length === 0) return -1
-  if (current < 0) return 0
-  return Math.min(length - 1, Math.max(0, current + delta))
-}
-
 /** The archive a stored repo came from, read from the shape of its period key. */
 export function timeframeOf(periodKey: string): Timeframe | null {
   if (/^\d{4}-\d{2}-\d{2}$/.test(periodKey)) return 'daily'
@@ -61,7 +47,7 @@ export function timeframeOf(periodKey: string): Timeframe | null {
 export const languageKey = (language: string): string => language.trim().toLowerCase() || 'none'
 
 /** "All" plus every language present, most common first, with counts in the label. */
-export function languageOptions(entries: Entry[]): FilterOption[] {
+export function languageOptions(entries: Entry[]): Option[] {
   const counts = new Map<string, { label: string; count: number }>()
   for (const { repo } of entries) {
     const key = languageKey(repo.language)
@@ -76,10 +62,11 @@ export function languageOptions(entries: Entry[]): FilterOption[] {
 }
 
 /** "All" plus the timeframes the stored repos came from; just "All" when there is no choice to make. */
-export function sourceOptions(entries: Entry[]): FilterOption[] {
+export function sourceOptions(entries: Entry[]): Option[] {
   const present = new Set(entries.map(({ repo }) => timeframeOf(repo.period_key)))
   const options = TIMEFRAMES.filter((t) => present.has(t.id)).map((t) => ({ id: t.id, label: t.label }))
-  return options.length < 2 ? [{ id: 'all', label: 'All periods', short: 'All' }] : [{ id: 'all', label: 'All periods', short: 'All' }, ...options]
+  const all = { id: 'all', label: 'All periods', short: 'All' }
+  return options.length < 2 ? [all] : [all, ...options]
 }
 
 export interface CollectionFilter {

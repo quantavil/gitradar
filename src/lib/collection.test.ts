@@ -7,29 +7,14 @@ import {
   languageOptions,
   sortEntries,
   sourceOptions,
-  stepIndex,
   timeframeOf,
 } from './collection'
+import { testRepo } from './test-repo'
 import type { Entry, Repo } from './types'
 
 function entry(overrides: Partial<Repo> & Pick<Repo, 'full_name'>, at: number): Entry {
-  const repo: Repo = {
-    period_key: '2026-10-18',
-    rank: 1,
-    score: 1,
-    github_url: `https://github.com/${overrides.full_name}`,
-    description: '',
-    language: 'Rust',
-    stars_total: 0,
-    stars_gained: 0,
-    forks_total: 0,
-    forks_gained: 0,
-    created_at: '2025-01-01T00:00:00Z',
-    tags: [],
-    social_mention_platforms: [],
-    ...overrides,
-  }
-  return { repo, at }
+  const base = { language: 'Rust', stars_total: 0, stars_gained: 0, created_at: '2025-01-01T00:00:00Z' }
+  return { repo: testRepo(overrides.full_name, { ...base, ...overrides }), at }
 }
 
 const names = (entries: Entry[]) => entries.map((e) => e.repo.full_name)
@@ -99,24 +84,6 @@ describe('filterEntries', () => {
 
   it('returns an empty list when nothing matches', () => {
     expect(filterEntries(entries, 'nonexistent')).toEqual([])
-  })
-})
-
-describe('stepIndex', () => {
-  it('moves within the list and clamps at both ends', () => {
-    expect(stepIndex(3, 0, 1)).toBe(1)
-    expect(stepIndex(3, 2, 1)).toBe(2)
-    expect(stepIndex(3, 0, -1)).toBe(0)
-    expect(stepIndex(3, 2, -1)).toBe(1)
-  })
-
-  it('selects the first row when nothing is selected', () => {
-    expect(stepIndex(3, -1, 1)).toBe(0)
-    expect(stepIndex(3, -1, -1)).toBe(0)
-  })
-
-  it('returns -1 for an empty list', () => {
-    expect(stepIndex(0, -1, 1)).toBe(-1)
   })
 })
 

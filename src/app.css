@@ -1,76 +1,46 @@
-@import "tailwindcss";
-
-/* Tokens: hairline rules, one accent. html[data-theme] is "system" or a named theme (see THEMES in
-   types.ts, triage.theme and the pre-paint script in index.html). "system" and unset both resolve
-   through prefers-color-scheme, because the dark block excludes only an explicit light-looking theme. */
+/* One stylesheet of tokens and shared controls; everything else is scoped to its component.
+   html[data-theme] is "system" or a named theme (THEMES in types.ts, triage.theme and the pre-paint
+   script in index.html). "system", "light" and "dark" differ only in color-scheme, which light-dark() follows. */
 :root {
-  color-scheme: light;
-  --bg: #f6f5f1;
-  --panel: #fbfaf8;
-  --hover: #eeede7;
-  --sel: #ffffff;
-  --ink: #161614;
-  --ink-2: #4b4a45;
-  --ink-3: #65645d;
-  --hair: #e3e1d9;
-  --hair-2: #c8c5bb;
-  --accent: #c2410c;
-  --accent-ink: #ffffff;
-  --accent-tint: #f6e3d7;
-  --accent-text: #9a3412;
-  --dismiss-tint: #e8e6de;
-  --font-ui: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
-  --top-h: 0px;
-  --z-dock: 15;
+  color-scheme: light dark;
+  --bg: light-dark(#fdfdfc, #0f0f0e);
+  --panel: light-dark(#f5f4ef, #191917);
+  --hover: light-dark(#f0efe9, #1f1f1c);
+  --sel: light-dark(#eeede5, #24231f);
+  --ink: light-dark(#121211, #f1f0ea);
+  --ink-2: light-dark(#4c4b46, #bdbbb2);
+  --ink-3: light-dark(#6f6d65, #928f86);
+  --hair: light-dark(#ecebe6, #242422);
+  --hair-2: light-dark(#d6d4cb, #3a3934);
+  --bar: light-dark(#dddbd3, #33322d);
+  --mark: light-dark(#ffdc57, #f5cf45);
+  --wash: light-dark(#fff8db, #24200e);
+  --danger: light-dark(#b3361b, #ff8a70);
+  --danger-ink: light-dark(#ffffff, #1c0a06);
+  /* Light themes underline with the marker; dark ones paint behind the word and darken it. */
+  --mark-top: light-dark(transparent, var(--mark));
+  --mark-ink: light-dark(var(--ink), #14120a);
+  --shadow:
+    0 16px 48px light-dark(rgb(20 18 8 / 0.14), rgb(0 0 0 / 0.6)),
+    0 2px 8px light-dark(rgb(20 18 8 / 0.08), rgb(0 0 0 / 0.4));
+  --font-ui: 'Schibsted Grotesk Variable', ui-sans-serif, system-ui, sans-serif;
   --z-top: 20;
   --z-pop: 40;
   --z-toast: 50;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root[data-theme="system"],
-  :root:not([data-theme]) {
-    color-scheme: dark;
-    --bg: #0e0e0d;
-    --panel: #131312;
-    --hover: #1c1b19;
-    --sel: #201f1c;
-    --ink: #ecebe6;
-    --ink-2: #b3b1a9;
-    --ink-3: #8c8a82;
-    --hair: #262623;
-    --hair-2: #3b3b37;
-    --accent: #ff7a3d;
-    --accent-ink: #140a05;
-    --accent-tint: #2b1a10;
-    --accent-text: #ffa070;
-    --dismiss-tint: #22211e;
-  }
+:root[data-theme='light'] {
+  color-scheme: light;
 }
 
-:root[data-theme="dark"] {
+:root[data-theme='dark'] {
   color-scheme: dark;
-  --bg: #0e0e0d;
-  --panel: #131312;
-  --hover: #1c1b19;
-  --sel: #201f1c;
-  --ink: #ecebe6;
-  --ink-2: #b3b1a9;
-  --ink-3: #8c8a82;
-  --hair: #262623;
-  --hair-2: #3b3b37;
-  --accent: #ff7a3d;
-  --accent-ink: #140a05;
-  --accent-tint: #2b1a10;
-  --accent-text: #ffa070;
-  --dismiss-tint: #22211e;
 }
 
-:root[data-theme="nord"] {
+:root[data-theme='nord'] {
   color-scheme: dark;
   --bg: #2e3440;
-  --panel: #343b49;
+  --panel: #353c4a;
   --hover: #3b4252;
   --sel: #434c5e;
   --ink: #eceff4;
@@ -78,81 +48,309 @@
   --ink-3: #a7b1c5;
   --hair: #3b4252;
   --hair-2: #4c566a;
-  --accent: #88c0d0;
-  --accent-ink: #2e3440;
-  --accent-tint: #34495a;
-  --accent-text: #8fd0e0;
-  --dismiss-tint: #3b4252;
+  --bar: #4c566a;
+  --mark: #ebcb8b;
+  --wash: #404048;
 }
 
-:root[data-theme="dracula"] {
+:root[data-theme='dracula'] {
   color-scheme: dark;
   --bg: #282a36;
   --panel: #2f3241;
   --hover: #343746;
-  --sel: #3a3d4f;
+  --sel: #3c3f52;
   --ink: #f8f8f2;
   --ink-2: #cdd0e4;
   --ink-3: #9ca3c6;
-  --hair: #343746;
+  --hair: #363949;
   --hair-2: #4a4e66;
-  --accent: #bd93f9;
-  --accent-ink: #1e1f29;
-  --accent-tint: #3a3350;
-  --accent-text: #cfb0ff;
-  --dismiss-tint: #343746;
+  --bar: #44475a;
+  --mark: #f1fa8c;
+  --wash: #393c38;
 }
 
-:root[data-theme="solarized"] {
+:root[data-theme='solarized'] {
   color-scheme: light;
   --bg: #fdf6e3;
-  --panel: #f8f0da;
+  --panel: #f6eed6;
   --hover: #eee8d5;
-  --sel: #fffdf5;
+  --sel: #ebe3cb;
   --ink: #073642;
-  --ink-2: #4a6169;
+  --ink-2: #44595f;
   --ink-3: #5f757c;
-  --hair: #eee8d5;
+  --hair: #ece5d0;
   --hair-2: #d3cbb3;
-  --accent: #cb4b16;
-  --accent-ink: #ffffff;
-  --accent-tint: #f6e0c8;
-  --accent-text: #a63a0f;
-  --dismiss-tint: #eee8d5;
+  --bar: #ded6bd;
+  --mark: #f2cf63;
+  --wash: #faecbc;
 }
 
-:root[data-theme="rosepine"] {
+:root[data-theme='rosepine'] {
   color-scheme: dark;
   --bg: #191724;
   --panel: #1f1d2e;
   --hover: #26233a;
-  --sel: #2a2740;
+  --sel: #2c2942;
   --ink: #e0def4;
   --ink-2: #c0bdd8;
   --ink-3: #9a96b4;
-  --hair: #26233a;
+  --hair: #2a273d;
   --hair-2: #403d52;
-  --accent: #ebbcba;
-  --accent-ink: #191724;
-  --accent-tint: #3a2d3a;
-  --accent-text: #f0c8c6;
-  --dismiss-tint: #26233a;
+  --bar: #403d52;
+  --mark: #f6c177;
+  --wash: #30272f;
 }
 
-@layer base {
-  body {
-    margin: 0;
-    background: var(--bg);
-    color: var(--ink);
-    font: 14px/1.45 var(--font-ui);
-    -webkit-font-smoothing: antialiased;
-    overflow-x: clip;
+/* Reset */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font: 15px/1.5 var(--font-ui);
+  -webkit-font-smoothing: antialiased;
+  overflow-x: clip;
+}
+
+h1,
+h2,
+p,
+ul {
+  margin: 0;
+  padding: 0;
+}
+
+ul {
+  list-style: none;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+button,
+input,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: default;
+}
+
+:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.link {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* Page */
+.page {
+  max-width: 1040px;
+  margin: 0 auto;
+  padding: 0 32px 120px;
+}
+
+@media (max-width: 719px) {
+  .page {
+    padding: 0 8px 120px;
+  }
+}
+
+h1,
+h2 {
+  text-wrap: balance;
+}
+
+.page h1,
+.page section > h2 {
+  font-size: clamp(34px, 5vw, 52px);
+  font-weight: 800;
+  line-height: 1.02;
+  letter-spacing: -0.04em;
+}
+
+.page section:not(.view, .set) > h2 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 16px;
+  padding: 40px 16px 14px;
+}
+
+.page section:not(.view, .set) + section > h2 {
+  padding-top: 72px;
+}
+
+.page h2 small {
+  color: var(--ink-3);
+  font-size: 15px;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+
+.page .empty {
+  padding: 40px 16px;
+  color: var(--ink-3);
+}
+
+.page .back {
+  margin: 20px 12px 0;
+  padding: 6px 4px;
+  color: var(--ink-3);
+  font-weight: 500;
+}
+
+.page .back:hover {
+  color: var(--ink);
+}
+
+/* Marks the end of a list, so the next rows load before the reader gets there. */
+.sentinel {
+  height: 1px;
+}
+
+/* Shared controls */
+.pills {
+  display: flex;
+  gap: 2px;
+}
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 36px;
+  padding: 0 13px;
+  border-radius: 99px;
+  color: var(--ink-3);
+  font-weight: 500;
+  white-space: nowrap;
+  transition:
+    color 0.15s,
+    background-color 0.15s;
+}
+
+.pill:hover:enabled {
+  background: var(--hover);
+  color: var(--ink);
+}
+
+.pill[aria-pressed='true'],
+.pill[aria-current='page'] {
+  background: var(--panel);
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 40px;
+  padding: 0 16px;
+  border: 1px solid var(--hair-2);
+  border-radius: 99px;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.btn:hover:enabled {
+  background: var(--panel);
+}
+
+.btn:disabled {
+  opacity: 0.45;
+}
+
+.btn.pri {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--bg);
+}
+
+.btn.pri:hover:enabled {
+  background: var(--ink-2);
+}
+
+.field {
+  width: 100%;
+  min-width: 0;
+  height: 40px;
+  padding: 0 14px;
+  border: 1px solid var(--hair-2);
+  border-radius: 12px;
+  background: var(--bg);
+}
+
+.field::placeholder {
+  color: var(--ink-3);
+}
+
+.field:focus-visible {
+  border-color: var(--ink);
+  outline-offset: 0;
+}
+
+@media (pointer: coarse) {
+  .pill,
+  .btn {
+    min-height: 40px;
   }
 
-  :focus-visible {
-    outline: 2px solid var(--accent);
-    outline-offset: 2px;
+  /* Smaller text would make iOS zoom into the field. */
+  .field {
+    font-size: 16px;
   }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes sheet-in {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+/* Modal open: the page behind it does not scroll. */
+html:has(dialog[open]) {
+  overflow: hidden;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -163,107 +361,5 @@
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
-  }
-}
-
-/* Modal open: the page behind it does not scroll. */
-html:has(dialog[open]) {
-  overflow: hidden;
-}
-
-/* Page column: the views share one width and leave room for the phone dock. */
-.page {
-  max-width: 1240px;
-  margin: 0 auto;
-  padding: 0 20px 56px;
-}
-
-@media (max-width: 719px) {
-  .page {
-    padding: 0 0 calc(96px + env(safe-area-inset-bottom));
-  }
-}
-
-/* Repo list shared by Discover, Saved and Seen. */
-.lg {
-  display: block;
-}
-
-.lg-list {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-/* Buttons shared by the list views and detail panels. */
-.btn {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  height: 34px;
-  padding: 0 12px;
-  border: 1px solid var(--hair-2);
-  border-radius: 8px;
-  background: var(--panel);
-  color: var(--ink);
-  font-size: 13px;
-  font-weight: 500;
-  white-space: nowrap;
-  text-decoration: none;
-}
-
-.btn:hover {
-  background: var(--hover);
-}
-
-.btn.pri {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: var(--accent-ink);
-}
-
-.btn.pri:hover {
-  filter: brightness(1.06);
-}
-
-/* Segmented control, shared by the timeframe switch and the Settings theme picker.
-   Phone layouts widen it separately where it replaces a full-width row. */
-.seg {
-  display: inline-flex;
-  gap: 2px;
-  padding: 2px;
-  border: 1px solid var(--hair-2);
-  border-radius: 9px;
-  background: var(--panel);
-}
-
-.seg button {
-  height: 28px;
-  padding: 0 11px;
-  border-radius: 7px;
-  color: var(--ink-3);
-  font-size: 13px;
-  font-weight: 500;
-  white-space: nowrap;
-}
-
-.seg button:hover {
-  color: var(--ink);
-}
-
-.seg button[aria-pressed="true"] {
-  background: var(--ink);
-  color: var(--bg);
-}
-
-@media (pointer: coarse) {
-  .seg button {
-    min-height: 40px;
-  }
-
-  .btn {
-    min-height: 40px;
   }
 }

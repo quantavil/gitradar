@@ -1,4 +1,11 @@
-/** True when the reader asked for less motion; JS-driven animation must check this itself. */
+import { flushSync } from 'svelte'
+
 export function reduced(): boolean {
-  return typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
+  return typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches
+}
+
+/** Cross-fades a state change where the browser can; otherwise just applies it. */
+export function transition(change: () => void): void {
+  if (reduced() || !document.startViewTransition) change()
+  else document.startViewTransition(() => flushSync(change))
 }

@@ -61,7 +61,7 @@
   aria-labelledby={titleId}
   aria-describedby={bodyId}
   oncancel={onnativecancel}
-  onpointerdown={onpointerdown}
+  {onpointerdown}
   onclick={onbackdrop}
   onclose={onclosed}
 >
@@ -71,7 +71,9 @@
     <div class="actions">
       <!-- svelte-ignore a11y_autofocus -->
       <button type="button" class="btn" autofocus onclick={() => oncancel()}>Cancel</button>
-      <button type="button" class="btn confirm" class:danger onclick={() => onconfirm()}>{confirmLabel}</button>
+      <button type="button" class={['btn', danger ? 'danger' : 'pri']} onclick={() => onconfirm()}>
+        {confirmLabel}
+      </button>
     </div>
   </div>
 </dialog>
@@ -103,11 +105,6 @@
       transform: translateY(8px) scale(0.98);
     }
   }
-  @keyframes fade-in {
-    from {
-      opacity: 0;
-    }
-  }
   .panel {
     padding: 20px 20px 16px;
   }
@@ -129,21 +126,12 @@
     justify-content: flex-end;
     gap: 8px;
   }
-  .confirm {
-    background: var(--ink);
-    border-color: var(--ink);
-    color: var(--bg);
+  .btn.danger:enabled {
+    background: var(--danger);
+    border-color: var(--danger);
+    color: var(--danger-ink);
   }
-  .confirm:hover {
-    background: var(--ink-2);
-    border-color: var(--ink-2);
-  }
-  .confirm.danger {
-    background: var(--accent);
-    border-color: var(--accent);
-    color: var(--accent-ink);
-  }
-  .confirm.danger:hover {
+  .btn.danger:hover:enabled {
     filter: brightness(1.06);
   }
   /* Phones get a bottom sheet with full-width, thumb-sized buttons. */
@@ -165,11 +153,6 @@
     .actions :global(.btn) {
       width: 100%;
       min-height: 44px;
-    }
-  }
-  @keyframes sheet-in {
-    from {
-      transform: translateY(100%);
     }
   }
 </style>

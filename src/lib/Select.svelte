@@ -4,17 +4,11 @@
   // which is the select-only combobox pattern and needs no focus juggling in the popup.
   import { tick } from 'svelte'
   import Icon from './Icon.svelte'
-
-  export interface SelectOption {
-    id: string
-    label: string
-    /** Shortened trigger text on narrow screens; the popup always shows the full label. */
-    short?: string
-  }
+  import type { Option } from './types'
 
   interface Props {
     value: string
-    options: readonly SelectOption[]
+    options: readonly Option[]
     onchange: (id: string) => void
     ariaLabel: string
     /** Which edge the popup is pinned to; end keeps a right-most control inside the viewport. */
@@ -128,8 +122,7 @@
 <div class="sel" bind:this={root} data-align={align}>
   <button
     type="button"
-    class="trigger"
-    class:compact={current?.short !== undefined}
+    class={['trigger', { compact: current?.short !== undefined }]}
     role="combobox"
     aria-haspopup="listbox"
     aria-expanded={open}
@@ -137,7 +130,7 @@
     aria-activedescendant={open ? `${uid}-opt-${options[active]?.id}` : undefined}
     aria-label={`${ariaLabel}: ${current?.label ?? ''}`}
     onclick={() => (open ? collapse() : expand())}
-    onkeydown={onkeydown}
+    {onkeydown}
   >
     <span class="txt full">{current?.label}</span>
     {#if current?.short}
@@ -155,8 +148,7 @@
         <!-- svelte-ignore a11y_click_events_have_key_events -->
         <li
           id={`${uid}-opt-${option.id}`}
-          class="opt"
-          class:active={index === active}
+          class={['opt', { active: index === active }]}
           role="option"
           aria-selected={option.id === value}
           onclick={() => choose(index)}
@@ -186,18 +178,18 @@
     gap: 8px;
     width: 100%;
     min-width: 0;
-    height: 30px;
-    padding: 0 9px 0 10px;
-    border: 1px solid var(--hair-2);
-    border-radius: 8px;
-    background: var(--panel);
-    color: var(--ink);
-    font: 500 13px/1 var(--font-ui);
-    cursor: pointer;
+    height: 34px;
+    padding: 0 10px 0 14px;
+    border-radius: 99px;
+    color: var(--ink-2);
+    font-size: 13.5px;
+    font-weight: 500;
   }
 
-  .trigger:hover {
+  .trigger:hover,
+  .trigger[aria-expanded='true'] {
     background: var(--hover);
+    color: var(--ink);
   }
 
   .txt {
@@ -218,7 +210,7 @@
     transition: transform 0.15s ease;
   }
 
-  .trigger[aria-expanded="true"] .chev {
+  .trigger[aria-expanded='true'] .chev {
     transform: rotate(180deg);
   }
 
@@ -228,18 +220,16 @@
     z-index: var(--z-pop);
     min-width: 100%;
     max-width: min(280px, calc(100vw - 24px));
-    max-height: min(264px, calc(100dvh - var(--top-h) - 96px));
+    max-height: min(280px, calc(100dvh - 160px));
     overscroll-behavior: contain;
     transform-origin: top center;
     animation: pop-in 0.12s ease-out;
-    margin: 0;
     padding: 4px;
     overflow-y: auto;
-    border: 1px solid var(--hair-2);
-    border-radius: 9px;
+    border: 1px solid var(--hair);
+    border-radius: 14px;
     background: var(--panel);
-    box-shadow: 0 10px 24px rgb(0 0 0 / 0.14);
-    list-style: none;
+    box-shadow: var(--shadow);
   }
 
   @keyframes pop-in {
@@ -253,11 +243,11 @@
     display: none;
   }
 
-  .sel[data-align="start"] .pop {
+  .sel[data-align='start'] .pop {
     left: 0;
   }
 
-  .sel[data-align="end"] .pop {
+  .sel[data-align='end'] .pop {
     right: 0;
   }
 
@@ -268,9 +258,9 @@
     gap: 12px;
     min-height: 30px;
     padding: 0 8px;
-    border-radius: 6px;
+    border-radius: 9px;
     color: var(--ink-2);
-    font: 400 13px/1.2 var(--font-ui);
+    font-size: 13.5px;
     white-space: nowrap;
     cursor: pointer;
   }
@@ -280,13 +270,13 @@
     color: var(--ink);
   }
 
-  .opt[aria-selected="true"] {
+  .opt[aria-selected='true'] {
     color: var(--ink);
     font-weight: 600;
   }
 
   .opt :global(.i) {
-    color: var(--accent);
+    color: var(--ink);
   }
 
   /* Compact phone row: shorter triggers, and short labels where an option defines one. */
@@ -326,8 +316,8 @@
     }
 
     .pop,
-    .sel[data-align="start"] .pop,
-    .sel[data-align="end"] .pop {
+    .sel[data-align='start'] .pop,
+    .sel[data-align='end'] .pop {
       position: fixed;
       inset: auto 0 0 0;
       z-index: calc(var(--z-pop) + 1);
@@ -343,18 +333,6 @@
     .opt {
       padding: 0 12px;
       font-size: 15px;
-    }
-  }
-
-  @keyframes fade-in {
-    from {
-      opacity: 0;
-    }
-  }
-
-  @keyframes sheet-in {
-    from {
-      transform: translateY(100%);
     }
   }
 </style>

@@ -1,21 +1,22 @@
 export type Timeframe = 'daily' | 'weekly' | 'monthly' | 'yearly'
 
 export const TIMEFRAMES: { id: Timeframe; label: string }[] = [
-  { id: 'daily', label: 'Today' },
+  { id: 'daily', label: 'Day' },
   { id: 'weekly', label: 'Week' },
   { id: 'monthly', label: 'Month' },
   { id: 'yearly', label: 'Year' },
 ]
 
-export interface LanguageMeta {
+/** One choice in a dropdown. */
+export interface Option {
   id: string
   label: string
   /** Trigger text under 720px; the popup keeps the full label. */
   short?: string
 }
 
-export const LANGUAGES: LanguageMeta[] = [
-  { id: 'all', label: 'All languages', short: 'All' },
+export const LANGUAGES: Option[] = [
+  { id: 'all', label: 'All languages' },
   { id: 'python', label: 'Python' },
   { id: 'rust', label: 'Rust' },
   { id: 'typescript', label: 'TypeScript' },
@@ -35,30 +36,30 @@ export const LANGUAGES: LanguageMeta[] = [
 
 export type SortKey = 'trending' | 'gained' | 'newest'
 
-export const SORTS: { id: SortKey; label: string; short?: string }[] = [
+export const SORTS: (Option & { id: SortKey })[] = [
   { id: 'trending', label: 'Trending' },
   { id: 'gained', label: 'Most stars gained', short: 'Stars gained' },
   { id: 'newest', label: 'Newest repos', short: 'Newest' },
 ]
 
-export type View = 'discover' | 'saved' | 'seen' | 'settings'
+export type View = 'feed' | 'saved' | 'settings'
 export type Theme = 'system' | 'light' | 'dark' | 'nord' | 'dracula' | 'solarized' | 'rosepine'
 
 export interface ThemeMeta {
   id: Theme
   label: string
-  /** Page background, text and accent colours for the Settings swatch and the browser chrome. */
-  swatch: [bg: string, ink: string, accent: string]
+  /** Page background, text and marker colours for the Settings swatch and the browser chrome. */
+  swatch: [bg: string, ink: string, mark: string]
 }
 
 export const THEMES: ThemeMeta[] = [
-  { id: 'system', label: 'System', swatch: ['#f6f5f1', '#161614', '#c2410c'] },
-  { id: 'light', label: 'Light', swatch: ['#f6f5f1', '#161614', '#c2410c'] },
-  { id: 'dark', label: 'Dark', swatch: ['#0e0e0d', '#ecebe6', '#ff7a3d'] },
-  { id: 'nord', label: 'Nord', swatch: ['#2e3440', '#eceff4', '#88c0d0'] },
-  { id: 'dracula', label: 'Dracula', swatch: ['#282a36', '#f8f8f2', '#bd93f9'] },
-  { id: 'solarized', label: 'Solarized', swatch: ['#fdf6e3', '#073642', '#cb4b16'] },
-  { id: 'rosepine', label: 'Rosé Pine', swatch: ['#191724', '#e0def4', '#ebbcba'] },
+  { id: 'system', label: 'System', swatch: ['#fdfdfc', '#121211', '#ffdc57'] },
+  { id: 'light', label: 'Light', swatch: ['#fdfdfc', '#121211', '#ffdc57'] },
+  { id: 'dark', label: 'Dark', swatch: ['#0f0f0e', '#f1f0ea', '#f5cf45'] },
+  { id: 'nord', label: 'Nord', swatch: ['#2e3440', '#eceff4', '#ebcb8b'] },
+  { id: 'dracula', label: 'Dracula', swatch: ['#282a36', '#f8f8f2', '#f1fa8c'] },
+  { id: 'solarized', label: 'Solarized', swatch: ['#fdf6e3', '#073642', '#f2cf63'] },
+  { id: 'rosepine', label: 'Rosé Pine', swatch: ['#191724', '#e0def4', '#f6c177'] },
 ]
 
 export interface Repo {
@@ -78,10 +79,9 @@ export interface Repo {
   social_mention_platforms: string[]
 }
 
-export interface Period {
+/** One dated trending report. */
+export interface Report {
   key: string
-  label: string
-  current: boolean
   repos: Repo[]
 }
 

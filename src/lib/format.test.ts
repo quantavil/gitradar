@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vite-plus/test'
-import { formatAge, formatCount, formatGain, isNewRepo, languageColor, periodLabel } from './format'
+import { formatAge, formatCount, formatGain, isNewRepo, keyFor, languageColor, periodName, today } from './format'
 
 const NOW = Date.parse('2026-10-18T12:00:00Z')
 const daysAgo = (days: number) => new Date(NOW - days * 24 * 60 * 60 * 1000).toISOString()
@@ -65,24 +65,42 @@ describe('isNewRepo', () => {
   })
 })
 
-describe('periodLabel', () => {
-  it('labels the current period by timeframe', () => {
-    expect(periodLabel('2026-10-18', 'daily', true)).toBe('Today')
-    expect(periodLabel('2026-W42', 'weekly', true)).toBe('This week')
-    expect(periodLabel('2026-M10', 'monthly', true)).toBe('This month')
-    expect(periodLabel('2026', 'yearly', true)).toBe('This year')
-  })
-
-  it('labels archive periods from their keys', () => {
-    expect(periodLabel('2026-10-17', 'daily', false)).toBe('Oct 17')
-    expect(periodLabel('2026-W41', 'weekly', false)).toBe('Week 41 · 2026')
-    expect(periodLabel('2026-M09', 'monthly', false)).toBe('Sep 2026')
-    expect(periodLabel('2025', 'yearly', false)).toBe('2025')
+describe('periodName', () => {
+  it('names each kind of report', () => {
+    expect(periodName('2026-10-17', 'daily')).toEqual({
+      title: '17 October',
+      sub: 'Saturday, 2026',
+      short: '17 Oct 2026',
+    })
+    expect(periodName('2026-W01', 'weekly')).toEqual({ title: 'Week 1', sub: '29 Dec – 4 Jan 2026', short: 'W1 2026' })
+    expect(periodName('2026-M09', 'monthly')).toEqual({ title: 'September', sub: '2026', short: 'Sep 2026' })
+    expect(periodName('2025', 'yearly')).toEqual({ title: '2025', sub: 'The whole year', short: '2025' })
   })
 
   it('falls back to the raw key when it does not match the timeframe', () => {
-    expect(periodLabel('2026-M13', 'monthly', false)).toBe('2026-M13')
-    expect(periodLabel('2026-W41', 'daily', false)).toBe('2026-W41')
+    expect(periodName('2026-M13', 'monthly').title).toBe('2026-M13')
+    expect(periodName('2026-W41', 'daily').title).toBe('2026-W41')
+    expect(periodName('', 'weekly').short).toBe('')
+  })
+})
+
+describe('keyFor', () => {
+  it('finds the report a date belongs to', () => {
+    expect(keyFor('daily', '2025-11-23')).toBe('2025-11-23')
+    expect(keyFor('weekly', '2025-11-23')).toBe('2025-W47')
+    expect(keyFor('monthly', '2025-11-23')).toBe('2025-M11')
+    expect(keyFor('yearly', '2025-11-23')).toBe('2025')
+  })
+
+  it('follows ISO weeks across a year boundary', () => {
+    expect(keyFor('weekly', '2025-12-29')).toBe('2026-W01')
+    expect(keyFor('weekly', '2027-01-03')).toBe('2026-W53')
+  })
+})
+
+describe('today', () => {
+  it('is an ISO date', () => {
+    expect(today()).toMatch(/^\d{4}-\d{2}-\d{2}$/)
   })
 })
 

@@ -1,29 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { clearArchiveCache } from './client'
 import { Feed } from './feed.svelte'
+import { testRepo } from './test-repo'
 import { createMemoryAdapter, Triage } from './triage.svelte'
 import type { Repo } from './types'
 
 const BASE = 'https://quantavil.github.io/trendshift/data/'
 
 function repo(fullName: string, periodKey: string, rank: number, overrides: Partial<Repo> = {}): Repo {
-  return {
-    period_key: periodKey,
-    rank,
-    score: 1,
-    full_name: fullName,
-    github_url: `https://github.com/${fullName}`,
-    description: '',
-    language: 'TypeScript',
-    stars_total: 1,
-    stars_gained: 1,
-    forks_total: 0,
-    forks_gained: 0,
-    created_at: '2026-01-01T00:00:00Z',
-    tags: [],
-    social_mention_platforms: [],
-    ...overrides,
-  }
+  const base = { period_key: periodKey, rank, language: 'TypeScript', created_at: '2026-01-01T00:00:00Z' }
+  return testRepo(fullName, { ...base, ...overrides })
 }
 
 // Newest-first archive: "A/One" is an older appearance of a/one and must be dropped.
@@ -58,8 +44,7 @@ async function until(condition: () => boolean): Promise<void> {
   expect(condition()).toBe(true)
 }
 
-const summary = (feed: Feed) =>
-  feed.periods.map((period) => [period.label, period.current, period.repos.map((item) => item.full_name)])
+const summary = (feed: Feed) => feed.reports.map((report) => [report.key, report.repos.map((item) => item.full_name)])
 
 describe('Feed', () => {
   let triage: Triage
@@ -89,77 +74,95 @@ describe('Feed', () => {
   it('is empty until a load completes', () => {
     const feed = new Feed(triage)
     expect(feed.status).toBe('idle')
-    expect(feed.periods).toEqual([])
-    expect(feed.currentTotal).toBe(0)
+    expect(feed.reports).toEqual([])
+    expect(feed.all).toEqual([])
   })
 
-  it('groups the archive into dated periods and keeps the newest appearance of each repo', async () => {
+  it('starts with the newest report and adds older ones without repeating repos', async () => {
     const feed = new Feed(triage)
     await feed.load()
 
     expect(fetchMock).toHaveBeenCalledWith(`${BASE}daily/daily-all.json`, expect.any(Object))
     expect(feed.status).toBe('ready')
+    expect(summary(feed)).toEqual([['2026-10-18', ['a/one', 'b/two', 'c/three']]])
+    expect(feed.hasMore).toBe(true)
+
+    feed.more()
     expect(summary(feed)).toEqual([
-      ['Today', true, ['a/one', 'b/two', 'c/three']],
-      ['Oct 17', false, ['d/four']],
-      ['Oct 16', false, ['e/five']],
+      ['2026-10-18', ['a/one', 'b/two', 'c/three']],
+      ['2026-10-17', ['d/four']],
+      ['2026-10-16', ['e/five']],
     ])
-    expect(feed.currentTotal).toBe(3)
-    expect(feed.currentRemaining).toBe(3)
-    expect(feed.currentTriaged).toBe(0)
+    expect(feed.hasMore).toBe(false)
   })
 
-  it('excludes triaged repos and keeps the current period even when fully triaged', async () => {
+  it('shows a past report whole when it is opened by date', async () => {
+    const feed = new Feed(triage)
+    await feed.load()
+
+    feed.jump('2026-10-17')
+    expect(feed.missing).toBeNull()
+    expect(summary(feed)).toEqual([['2026-10-17', ['A/One', 'd/four']]])
+  })
+
+  it('reports a date without a report and stays where it was', async () => {
+    const feed = new Feed(triage)
+    await feed.load()
+
+    feed.jump('2025-11-23')
+    expect(feed.missing).toBe('2025-11-23')
+    expect(summary(feed)[0]?.[0]).toBe('2026-10-18')
+
+    feed.show(1)
+    expect(feed.missing).toBeNull()
+  })
+
+  it('opens a date in another timeframe once that archive has loaded', async () => {
+    const feed = new Feed(triage)
+    await feed.load()
+
+    feed.jumpIn('weekly', '2026-10-07')
+    await until(() => feed.status === 'ready')
+    expect(summary(feed)).toEqual([['2026-W41', ['z/w']]])
+  })
+
+  it('selects a range and rolls it up with the most frequent repos first', async () => {
+    const feed = new Feed(triage)
+    await feed.load()
+
+    expect(feed.selectRange(2, 0)).toBe(true)
+    expect(feed.isRange).toBe(true)
+    expect(feed.hasMore).toBe(false)
+    expect(summary(feed)).toHaveLength(3)
+    expect(feed.rollup.map((item) => item.full_name)).toEqual(['a/one', 'b/two', 'c/three', 'd/four', 'e/five'])
+
+    expect(feed.selectRange(1, 1)).toBe(true)
+    expect(feed.isRange).toBe(false)
+  })
+
+  it('leaves hidden repos out and keeps saved ones', async () => {
     const feed = new Feed(triage)
     await feed.load()
 
     triage.save(DAILY[0])
-    triage.dismiss(DAILY[4])
-    expect(summary(feed)).toEqual([
-      ['Today', true, ['b/two', 'c/three']],
-      ['Oct 16', false, ['e/five']],
-    ])
-    expect(feed.currentTotal).toBe(3)
-    expect(feed.currentTriaged).toBe(1)
-    expect(feed.currentRemaining).toBe(2)
-
-    triage.dismiss(DAILY[1])
-    triage.dismiss(DAILY[2])
-    expect(summary(feed)).toEqual([
-      ['Today', true, []],
-      ['Oct 16', false, ['e/five']],
-    ])
-    expect(feed.currentRemaining).toBe(0)
+    triage.hide(DAILY[1])
+    expect(summary(feed)).toEqual([['2026-10-18', ['a/one', 'c/three']]])
   })
 
-  it('sorts within each period without refetching', async () => {
+  it('sorts within each report without refetching', async () => {
     const feed = new Feed(triage)
     await feed.load()
-    const currentNames = () => feed.periods[0].repos.map((item) => item.full_name)
+    const names = () => feed.reports[0]?.repos.map((item) => item.full_name)
 
     feed.setSort('gained')
-    expect(currentNames()).toEqual(['b/two', 'c/three', 'a/one'])
+    expect(names()).toEqual(['b/two', 'c/three', 'a/one'])
 
     feed.setSort('newest')
-    expect(currentNames()).toEqual(['c/three', 'a/one', 'b/two'])
+    expect(names()).toEqual(['c/three', 'a/one', 'b/two'])
 
     feed.setSort('trending')
-    expect(currentNames()).toEqual(['a/one', 'b/two', 'c/three'])
+    expect(names()).toEqual(['a/one', 'b/two', 'c/three'])
     expect(fetchMock).toHaveBeenCalledTimes(1)
-  })
-
-  it('reloads on timeframe change and labels periods with the loaded timeframe', async () => {
-    const feed = new Feed(triage)
-    await feed.load()
-
-    feed.setTimeframe('weekly')
-    await until(() => feed.status === 'ready')
-
-    expect(fetchMock).toHaveBeenLastCalledWith(`${BASE}weekly/weekly-all.json`, expect.any(Object))
-    expect(summary(feed)).toEqual([
-      ['This week', true, ['x/y']],
-      ['Week 41 · 2026', false, ['z/w']],
-    ])
   })
 
   it('aborts a superseded load without letting it overwrite the newer one', async () => {
@@ -179,7 +182,7 @@ describe('Feed', () => {
     expect(fetchMock.mock.calls[0]?.[1]?.signal?.aborted).toBe(true)
     await until(() => feed.status === 'ready')
     expect(feed.error).toBeNull()
-    expect(feed.periods[0].label).toBe('This week')
+    expect(feed.shownTimeframe).toBe('weekly')
   })
 
   it('keeps the last good archive on screen when a load fails and recovers on retry', async () => {
@@ -189,7 +192,7 @@ describe('Feed', () => {
     feed.setLanguage('python')
     await until(() => feed.status === 'error')
     expect(feed.error).toBe('HTTP 404')
-    expect(summary(feed)[0]).toEqual(['Today', true, ['a/one', 'b/two', 'c/three']])
+    expect(summary(feed)[0]).toEqual(['2026-10-18', ['a/one', 'b/two', 'c/three']])
 
     feed.setLanguage('all')
     await until(() => feed.status === 'ready')

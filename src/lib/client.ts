@@ -24,29 +24,18 @@ export async function fetchArchive(
   const cached = archives.get(key)
   if (cached) return cached
 
-  const controller = new AbortController()
-  const forwardAbort = () => controller.abort(signal?.reason)
-  signal?.addEventListener('abort', forwardAbort, { once: true })
-  if (signal?.aborted) forwardAbort()
-
-  let timedOut = false
-  const timer = setTimeout(() => {
-    timedOut = true
-    controller.abort()
-  }, timeoutMs)
-
+  const timeout = AbortSignal.timeout(timeoutMs)
   try {
-    const response = await fetch(archiveUrl(timeframe, language), { signal: controller.signal })
+    const response = await fetch(archiveUrl(timeframe, language), {
+      signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
+    })
     if (!response.ok) throw new Error(`HTTP ${response.status}`)
     const repos = normalizeRepos(await response.json())
     if (!repos) throw new Error('Archive is not a list of repositories')
     archives.set(key, repos)
     return repos
   } catch (error) {
-    if (timedOut) throw new Error(`Request timed out after ${timeoutMs}ms`)
+    if (timeout.aborted && !signal?.aborted) throw new Error(`Request timed out after ${timeoutMs}ms`)
     throw error
-  } finally {
-    clearTimeout(timer)
-    signal?.removeEventListener('abort', forwardAbort)
   }
 }

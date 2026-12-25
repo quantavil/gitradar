@@ -2,14 +2,22 @@
   import { fly } from 'svelte/transition'
   import { reduced } from './motion'
 
+  import type { ToastAction } from './toast.svelte'
+
   interface Props {
     message: string
-    actionLabel?: string
-    onaction?: () => void
+    action?: ToastAction
     ondismiss: () => void
   }
 
-  let { message, actionLabel, onaction, ondismiss }: Props = $props()
+  let { message, action, ondismiss }: Props = $props()
+
+  function act() {
+    // Dismissing empties the props, so the action is taken first.
+    const run = action?.run
+    ondismiss()
+    run?.()
+  }
 
   // A new message mounts a new Toast (the parent keys it), which restarts this timer.
   // Hovering or focusing the toast pauses the countdown so Undo is never snatched away mid-reach.
@@ -33,8 +41,8 @@
     onfocusout={() => (paused = false)}
   >
     <span class="msg">{message}</span>
-    {#if actionLabel}
-      <button type="button" class="btn-action" onclick={onaction}>{actionLabel}</button>
+    {#if action}
+      <button type="button" class="btn-action" onclick={act}>{action.label}</button>
     {/if}
   </div>
 </div>
@@ -42,7 +50,7 @@
 <style>
   .toast-wrap {
     position: fixed;
-    inset: auto 0 12px;
+    inset: auto 0 calc(84px + env(safe-area-inset-bottom));
     z-index: var(--z-toast);
     display: flex;
     justify-content: center;
@@ -53,37 +61,35 @@
   .toast {
     display: inline-flex;
     align-items: center;
-    gap: 4px;
-    max-width: min(100%, 320px);
-    padding: 0 4px 0 12px;
-    min-height: 30px;
-    border-radius: 8px;
+    gap: 6px;
+    max-width: 100%;
+    min-height: 40px;
+    padding: 4px 6px 4px 18px;
+    border-radius: 22px;
     background: var(--ink);
     color: var(--bg);
-    box-shadow: 0 4px 14px -4px rgba(0, 0, 0, 0.35);
-    font: 500 12.5px/1 var(--font-ui);
+    box-shadow: var(--shadow);
+    font-size: 13.5px;
+    font-weight: 500;
     pointer-events: auto;
   }
 
   .msg {
     min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    padding: 4px 0;
+  }
+
+  .toast:not(:has(button)) {
+    padding-right: 18px;
   }
 
   .btn-action {
     flex: none;
-    padding: 8px 8px;
-    border: 0;
-    border-radius: 6px;
-    background: none;
-    color: inherit;
-    font: 700 12px/1 var(--font-ui);
+    padding: 8px 12px;
+    border-radius: 99px;
+    font-weight: 700;
     text-decoration: underline;
     text-underline-offset: 3px;
-    cursor: pointer;
-    white-space: nowrap;
   }
 
   .btn-action:hover {
@@ -92,21 +98,5 @@
 
   .btn-action:focus-visible {
     outline: 2px solid var(--bg);
-  }
-
-  @media (pointer: coarse) {
-    .toast {
-      min-height: 36px;
-    }
-
-    .btn-action {
-      padding: 13px 10px;
-    }
-  }
-
-  @media (max-width: 719px) {
-    .toast-wrap {
-      bottom: calc(60px + env(safe-area-inset-bottom));
-    }
   }
 </style>

@@ -4,14 +4,23 @@ const HOUR = 60 * 60 * 1000
 const DAY = 24 * HOUR
 const NEW_REPO_DAYS = 30
 
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+const MONTHS = [
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December',
+]
+const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
 
-const CURRENT_LABELS: Record<Timeframe, string> = {
-  daily: 'Today',
-  weekly: 'This week',
-  monthly: 'This month',
-  yearly: 'This year',
-}
+const shortMonth = (index: number): string => MONTHS[index].slice(0, 3)
 
 // GitHub linguist colours for the languages offered in the filter.
 const LANGUAGE_COLORS = new Map<string, string>([
@@ -73,36 +82,77 @@ export function isNewRepo(iso: string, now: number = Date.now()): boolean {
   return age !== null && age < NEW_REPO_DAYS * DAY
 }
 
-function monthName(value: string): string | undefined {
-  const index = Number(value) - 1
-  return index >= 0 && index < MONTHS.length ? MONTHS[index] : undefined
+const isoDate = (date: Date): string => date.toISOString().slice(0, 10)
+
+/** Today in the viewer's own time zone, as the date input expects it. */
+export function today(now: Date = new Date()): string {
+  return isoDate(new Date(now.getTime() - now.getTimezoneOffset() * 60_000))
 }
 
-function archiveLabel(key: string, timeframe: Timeframe): string | undefined {
-  switch (timeframe) {
-    case 'daily': {
-      const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(key)
-      const month = match ? monthName(match[2]) : undefined
-      return match && month ? `${month} ${Number(match[3])}` : undefined
-    }
-    case 'weekly': {
-      const match = /^(\d{4})-W(\d{2})$/.exec(key)
-      return match ? `Week ${Number(match[2])} · ${match[1]}` : undefined
-    }
-    case 'monthly': {
-      const match = /^(\d{4})-M(\d{2})$/.exec(key)
-      const month = match ? monthName(match[2]) : undefined
-      return match && month ? `${month} ${match[1]}` : undefined
-    }
-    case 'yearly':
-      return /^\d{4}$/.test(key) ? key : undefined
-  }
+/** ISO 8601 week key ("2026-W42") of a "YYYY-MM-DD" date. */
+function weekKey(date: string): string {
+  const day = new Date(`${date}T00:00:00Z`)
+  // The Thursday of a week decides which year the week belongs to.
+  day.setUTCDate(day.getUTCDate() + 4 - (day.getUTCDay() || 7))
+  const year = day.getUTCFullYear()
+  const week = Math.ceil(((day.getTime() - Date.UTC(year, 0, 1)) / DAY + 1) / 7)
+  return `${year}-W${String(week).padStart(2, '0')}`
 }
+
+/** The period key that a "YYYY-MM-DD" date falls in. */
+export function keyFor(timeframe: Timeframe, date: string): string {
+  if (timeframe === 'daily') return date
+  if (timeframe === 'weekly') return weekKey(date)
+  if (timeframe === 'monthly') return `${date.slice(0, 4)}-M${date.slice(5, 7)}`
+  return date.slice(0, 4)
+}
+
+function weekRange(year: number, week: number): [Date, Date] {
+  const jan4 = new Date(Date.UTC(year, 0, 4))
+  const monday = jan4.getTime() - ((jan4.getUTCDay() || 7) - 1) * DAY + (week - 1) * 7 * DAY
+  return [new Date(monday), new Date(monday + 6 * DAY)]
+}
+
+export interface PeriodName {
+  /** Large heading. */
+  title: string
+  /** Line beside the heading. */
+  sub: string
+  /** For buttons, pills and the timeline. */
+  short: string
+}
+
+const dayMonth = (date: Date): string => `${date.getUTCDate()} ${shortMonth(date.getUTCMonth())}`
 
 /** Unrecognised keys fall back to the raw key so a schema change stays visible. */
-export function periodLabel(key: string, timeframe: Timeframe, current: boolean): string {
-  if (current) return CURRENT_LABELS[timeframe]
-  return archiveLabel(key, timeframe) ?? key
+export function periodName(key: string, timeframe: Timeframe): PeriodName {
+  const raw = { title: key, sub: '', short: key }
+  if (timeframe === 'daily') {
+    const date = new Date(`${key}T00:00:00Z`)
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(key) || Number.isNaN(date.getTime())) return raw
+    return {
+      title: `${date.getUTCDate()} ${MONTHS[date.getUTCMonth()]}`,
+      sub: `${WEEKDAYS[date.getUTCDay()]}, ${date.getUTCFullYear()}`,
+      short: `${dayMonth(date)} ${date.getUTCFullYear()}`,
+    }
+  }
+  if (timeframe === 'weekly') {
+    const match = /^(\d{4})-W(\d{2})$/.exec(key)
+    if (!match) return raw
+    const [from, to] = weekRange(Number(match[1]), Number(match[2]))
+    return {
+      title: `Week ${Number(match[2])}`,
+      sub: `${dayMonth(from)} – ${dayMonth(to)} ${to.getUTCFullYear()}`,
+      short: `W${Number(match[2])} ${match[1]}`,
+    }
+  }
+  if (timeframe === 'monthly') {
+    const match = /^(\d{4})-M(\d{2})$/.exec(key)
+    const month = match ? Number(match[2]) - 1 : -1
+    if (!match || !MONTHS[month]) return raw
+    return { title: MONTHS[month], sub: match[1], short: `${shortMonth(month)} ${match[1]}` }
+  }
+  return /^\d{4}$/.test(key) ? { title: key, sub: 'The whole year', short: key } : raw
 }
 
 export function languageColor(language: string): string {
