@@ -119,9 +119,7 @@
     position: sticky;
     top: 0;
     z-index: var(--z-top);
-    background: color-mix(in srgb, var(--bg) 85%, transparent);
-    backdrop-filter: blur(16px);
-    -webkit-backdrop-filter: blur(16px);
+    background: var(--bg);
     border-bottom: 1px solid var(--hair);
   }
 

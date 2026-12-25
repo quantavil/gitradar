@@ -145,8 +145,7 @@
     align-items: start;
     padding: 18px 16px;
     border-radius: 16px;
-    /* The divider is part of the face, so it moves with a swipe and yields to any fill. */
-    background: linear-gradient(var(--hair), var(--hair)) bottom / calc(100% - 32px) 1px no-repeat var(--bg);
+    background: var(--bg);
     transform: translateX(var(--pull, 0));
     transition:
       transform 0.25s cubic-bezier(0.3, 1.3, 0.5, 1),
@@ -159,6 +158,20 @@
 
   :global([data-swipe]) .face {
     transition: none;
+  }
+
+  /* The divider is part of the face, so it moves with a swipe. A border, unlike a
+     1px background, is never lost when a row's height is not a whole pixel. */
+  .face::after {
+    content: '';
+    position: absolute;
+    inset: auto 16px 1px;
+    border-bottom: 1px solid var(--hair);
+  }
+
+  /* Filled rows join into one block, so they carry no divider. */
+  .row:is(.on, .hl) .face::after {
+    content: none;
   }
 
   .row:hover .face {

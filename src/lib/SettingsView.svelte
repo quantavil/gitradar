@@ -105,12 +105,18 @@
           Import
           <input class="sr-only" type="file" accept="application/json,.json" onchange={chooseImport} />
         </label>
-        <button type="button" class="btn" onclick={() => (clearing = 'saved')}>Clear saved</button>
-        <button type="button" class="btn" onclick={() => (clearing = 'hidden')}>Clear hidden</button>
       </div>
       {#if message}
         <p class={['msg', { error: !message.ok }]} role="status">{message.text}</p>
       {/if}
+    </div>
+  </section>
+
+  <section class="set" aria-labelledby="delete-title">
+    <h2 id="delete-title">Delete</h2>
+    <div class="actions">
+      <button type="button" class="btn" onclick={() => (clearing = 'saved')}>Clear saved</button>
+      <button type="button" class="btn" onclick={() => (clearing = 'hidden')}>Clear hidden</button>
     </div>
   </section>
 
