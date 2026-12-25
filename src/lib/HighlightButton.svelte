@@ -2,6 +2,7 @@
   import { AiError } from './ai/providers'
   import { ai } from './ai/settings.svelte'
   import { highlighter, type Scope } from './highlight.svelte'
+  import Icon from './Icon.svelte'
   import { selection } from './selection.svelte'
   import { toast } from './toast.svelte'
 
@@ -46,12 +47,12 @@
   onclick={press}
 >
   {#if busy}
-    <span class="spark" aria-hidden="true">✦</span>Stop
+    <span class="spark"><Icon name="spark" size={14} filled /></span>Stop
   {:else if marks.length}
     <!-- One flex item, so the button's gap does not split the words. -->
     <span>Clear<span class="long">&nbsp;highlight</span></span>
   {:else}
-    <span class="spark" aria-hidden="true">✦</span>Highlight
+    <span class="spark"><Icon name="spark" size={14} filled /></span>Highlight
   {/if}
 </button>
 
@@ -84,7 +85,7 @@
   }
 
   .spark {
-    display: inline-block;
+    display: flex;
     color: var(--mark);
   }
 

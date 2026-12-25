@@ -1,6 +1,7 @@
 <script lang="ts">
   import { selectionActions } from './actions'
   import HighlightButton from './HighlightButton.svelte'
+  import Icon from './Icon.svelte'
   import { selection } from './selection.svelte'
   import type { Scope } from './highlight.svelte'
 
@@ -34,7 +35,9 @@
     <HighlightButton {scope} {onsettings} />
     <button type="button" class="pill" onclick={() => run(bulk.save)}>Save</button>
     <button type="button" class="pill" onclick={() => run(bulk.hide)}>Hide</button>
-    <button type="button" class="pill" aria-label="Clear selection" onclick={() => selection.clear()}>✕</button>
+    <button type="button" class="pill" aria-label="Clear selection" onclick={() => selection.clear()}>
+      <Icon name="close" size={15} />
+    </button>
   </div>
 {/if}
 

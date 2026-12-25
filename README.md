@@ -11,7 +11,7 @@
 - **No buttons on rows**: swipe right to save, left to hide, with Undo. Drag down (or long press on touch) to select several. Right click for the same actions.
 - **Saved and Hidden**: searchable, sortable lists. Hiding a selection never removes anything from Saved.
 - **Local only**: saved and hidden repos live in IndexedDB and sync across tabs. Export and import JSON from Settings.
-- **Themes**: System, Light, Dark, Nord, Dracula, Solarized and Rosé Pine.
+- **Themes**: System, Light, Dark, Dracula, Solarized and Rosé Pine.
 
 ## AI setup
 

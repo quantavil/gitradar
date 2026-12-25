@@ -10,12 +10,6 @@
   let pendingImport = $state<{ name: string; text: string } | null>(null)
   let clearing = $state<'saved' | 'hidden' | null>(null)
 
-  interface Props {
-    onback: () => void
-  }
-
-  let { onback }: Props = $props()
-
   function exportTriage() {
     const url = URL.createObjectURL(new Blob([triage.exportJson()], { type: 'application/json' }))
     const link = document.createElement('a')
@@ -69,31 +63,18 @@
   }
 </script>
 
-<button type="button" class="back" onclick={onback}>← Feed</button>
-
 <section class="view">
-  <header class="head">
-    <h1 tabindex="-1">Settings</h1>
-  </header>
+  <h1 tabindex="-1">Settings</h1>
 
-  <section class="set ai" aria-labelledby="ai-title">
-    <div>
-      <h2 id="ai-title">AI highlight</h2>
-      <p>
-        Use your own OpenRouter or Gemini key. Pressing Highlight sends the names, descriptions and star counts of the
-        repos in view to the model you pick.
-      </p>
-    </div>
+  <section class="set" aria-labelledby="ai-title">
+    <h2 id="ai-title">AI highlight</h2>
     <div class="panel">
       <AiSettings />
     </div>
   </section>
 
   <section class="set" aria-labelledby="theme-title">
-    <div>
-      <h2 id="theme-title">Theme</h2>
-      <p>System follows your device. The others stay fixed.</p>
-    </div>
+    <h2 id="theme-title">Theme</h2>
     <div class="themes" role="group" aria-label="Theme">
       {#each THEMES as theme (theme.id)}
         <button
@@ -116,20 +97,16 @@
   </section>
 
   <section class="set" aria-labelledby="data-title">
-    <div>
-      <h2 id="data-title">Data</h2>
-      <p>
-        Saved and hidden repos live only in this browser. Export a JSON copy to move them, or import one to replace
-        them.
-      </p>
-    </div>
+    <h2 id="data-title">Data</h2>
     <div class="stack">
       <div class="actions">
-        <button type="button" class="btn" onclick={exportTriage}>Export JSON</button>
+        <button type="button" class="btn" onclick={exportTriage}>Export</button>
         <label class="btn file">
-          Import JSON
+          Import
           <input class="sr-only" type="file" accept="application/json,.json" onchange={chooseImport} />
         </label>
+        <button type="button" class="btn" onclick={() => (clearing = 'saved')}>Clear saved</button>
+        <button type="button" class="btn" onclick={() => (clearing = 'hidden')}>Clear hidden</button>
       </div>
       {#if message}
         <p class={['msg', { error: !message.ok }]} role="status">{message.text}</p>
@@ -137,38 +114,10 @@
     </div>
   </section>
 
-  <section class="set" aria-labelledby="remove-title">
-    <div>
-      <h2 id="remove-title">Remove data</h2>
-      <p>Clearing cannot be undone. Cleared hidden repos return to the feed.</p>
-    </div>
-    <div class="actions">
-      <button type="button" class="btn" onclick={() => (clearing = 'saved')}>Clear saved</button>
-      <button type="button" class="btn" onclick={() => (clearing = 'hidden')}>Clear hidden</button>
-    </div>
-  </section>
-
-  <section class="set" aria-labelledby="about-title">
-    <div>
-      <h2 id="about-title">About</h2>
-      <p>
-        GitRadar is open source. Trending repository data comes from
-        <a href="https://trendshift.io" target="_blank" rel="noopener noreferrer">trendshift.io</a>.
-      </p>
-    </div>
-    <ul class="links">
-      <li>
-        <a class="link" href="https://github.com/quantavil/gitradar" target="_blank" rel="noopener noreferrer">
-          github.com/quantavil/gitradar
-        </a>
-      </li>
-      <li>
-        <a class="link" href="https://github.com/quantavil/trendshift" target="_blank" rel="noopener noreferrer">
-          github.com/quantavil/trendshift
-        </a>
-      </li>
-    </ul>
-  </section>
+  <footer class="set">
+    <a class="link" href="https://github.com/quantavil/gitradar" target="_blank" rel="noopener noreferrer">GitHub</a>
+    <a class="link" href="https://trendshift.io" target="_blank" rel="noopener noreferrer">Data from trendshift.io</a>
+  </footer>
 </section>
 
 <ConfirmDialog
@@ -192,29 +141,27 @@
 />
 
 <style>
-  .head {
-    padding: 8px 16px 24px;
+  .view {
+    max-width: 760px;
+    margin: 0 auto;
+  }
+
+  h1 {
+    padding: 32px 16px 28px;
   }
 
   .set {
     display: grid;
-    grid-template-columns: minmax(0, 260px) minmax(0, 1fr);
+    grid-template-columns: 140px minmax(0, 1fr);
     align-items: start;
-    gap: 16px 40px;
+    gap: 14px 32px;
     padding: 28px 16px;
     border-top: 1px solid var(--hair);
   }
 
   h2 {
-    margin: 0 0 6px;
-    font-size: 17px;
-    letter-spacing: -0.01em;
-  }
-
-  .set p {
-    color: var(--ink-3);
-    font-size: 13.5px;
-    line-height: 1.55;
+    font-size: 15px;
+    line-height: 36px;
   }
 
   .panel {
@@ -225,7 +172,7 @@
 
   .themes {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(80px, 1fr));
     gap: 10px;
   }
 
@@ -317,10 +264,13 @@
     color: var(--danger);
   }
 
-  .links {
-    display: grid;
-    gap: 8px;
-    font-size: 14px;
+  footer.set {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 22px;
+    padding-bottom: 40px;
+    color: var(--ink-3);
+    font-size: 13px;
   }
 
   @media (max-width: 719px) {

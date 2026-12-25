@@ -340,9 +340,9 @@ describe('Triage', () => {
     expect(root.dataset.theme).toBe('light')
     expect(readPrefs().theme).toBe('light')
 
-    triage.theme = 'nord'
-    expect(root.dataset.theme).toBe('nord')
-    expect(readPrefs().theme).toBe('nord')
+    triage.theme = 'dracula'
+    expect(root.dataset.theme).toBe('dracula')
+    expect(readPrefs().theme).toBe('dracula')
   })
 })
 

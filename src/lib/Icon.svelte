@@ -14,18 +14,21 @@
     settings: ['M4 7h9M17 7h3M4 17h3M11 17h9', circle(15, 7, 2), circle(9, 17, 2)],
     chevron: ['M6 9l6 6 6-6'],
     check: ['M5 12.5l4.5 4.5L19 7'],
+    close: ['M6 6l12 12M18 6L6 18'],
+    spark: ['M12 3l2.2 6.8L21 12l-6.8 2.2L12 21l-2.2-6.8L3 12l6.8-2.2z'],
+    star: ['M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1.1 5.9-5.3-2.9-5.3 2.9 1.1-5.9-4.3-4.1 5.9-.8z'],
   }
 </script>
 
 <script lang="ts">
-  let { name, size = 16 }: { name: string; size?: number } = $props()
+  let { name, size = 16, filled = false }: { name: string; size?: number; filled?: boolean } = $props()
 
   const paths = $derived(ICONS[name] ?? [])
 </script>
 
 <svg class="i" width={size} height={size} viewBox="0 0 24 24" aria-hidden="true" focusable="false" stroke-width="1.6">
   {#each paths as d (d)}
-    <path {d} fill="none" />
+    <path {d} fill={filled ? 'currentColor' : 'none'} />
   {/each}
 </svg>
 

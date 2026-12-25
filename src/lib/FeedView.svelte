@@ -2,6 +2,7 @@
   import { feed } from './feed.svelte'
   import { periodName } from './format'
   import { highlighter, type Scope } from './highlight.svelte'
+  import Icon from './Icon.svelte'
   import { nearEnd } from './near-end'
   import RepoRow from './RepoRow.svelte'
   import RowList from './RowList.svelte'
@@ -91,7 +92,9 @@
           ? 'Swipe right to save, left to hide. Press and hold to select.'
           : 'Swipe a row right to save, left to hide. Drag down to select.'}
       </span>
-      <button type="button" aria-label="Dismiss tip" onclick={dismissHint}>✕</button>
+      <button type="button" aria-label="Dismiss tip" onclick={dismissHint}>
+        <Icon name="close" size={14} />
+      </button>
     </p>
   {/if}
 
@@ -191,7 +194,8 @@
   }
 
   .hint button {
-    padding: 4px 8px;
+    display: flex;
+    padding: 6px;
   }
 
   .notice {

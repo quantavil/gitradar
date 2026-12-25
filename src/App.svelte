@@ -55,11 +55,11 @@
   {:else if view === 'saved'}
     <!-- Saved and Settings load on first visit, outside the first bundle. -->
     {#await import('./lib/LibraryView.svelte') then { default: Library }}
-      <Library tab={listTab} ontab={(tab) => (listTab = tab)} onback={() => show('feed')} />
+      <Library tab={listTab} ontab={(tab) => (listTab = tab)} />
     {/await}
   {:else}
     {#await import('./lib/SettingsView.svelte') then { default: Settings }}
-      <Settings onback={() => show('feed')} />
+      <Settings />
     {/await}
   {/if}
 </main>

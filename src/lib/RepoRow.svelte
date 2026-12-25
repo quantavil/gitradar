@@ -64,7 +64,7 @@
     <div class="title">
       <a class="name" href={repo.github_url} target="_blank" rel="noopener noreferrer" draggable="false">{name}</a>
       {#if saved}
-        <span class="kept" title="Saved"><Icon name="save" size={13} /><span class="sr-only">Saved</span></span>
+        <span class="kept" title="Saved"><Icon name="save" size={13} filled /><span class="sr-only">Saved</span></span>
       {/if}
       <div class="meta">
         <span>{owner}</span>
@@ -82,12 +82,15 @@
         <p class="details">{details.join('  ·  ')}</p>
       {/if}
       {#if reason !== null}
-        <p class="why">✦ {reason}</p>
+        <p class="why"><Icon name="spark" size={13} filled /><span>{reason}</span></p>
       {/if}
     </div>
     <div class="gain">
       <b>{formatGain(repo.stars_gained)}</b>
-      <span>{formatCount(repo.stars_total)} ★</span>
+      <span class="total">
+        {formatCount(repo.stars_total)}
+        <Icon name="star" size={11} filled /><span class="sr-only">stars</span>
+      </span>
     </div>
   </div>
 </li>
@@ -195,10 +198,6 @@
     vertical-align: -1px;
   }
 
-  .kept :global(path) {
-    fill: currentColor;
-  }
-
   .meta {
     display: flex;
     flex-wrap: wrap;
@@ -257,6 +256,8 @@
   }
 
   .body .why {
+    display: flex;
+    gap: 6px;
     margin-top: 8px;
     color: var(--ink);
     font-size: 14px;
@@ -273,7 +274,14 @@
     font-size: 16px;
   }
 
-  .gain span {
+  .why :global(.i) {
+    margin-top: 4px;
+  }
+
+  .total {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
     color: var(--ink-3);
     font-size: 13px;
   }

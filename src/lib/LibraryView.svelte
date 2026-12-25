@@ -17,10 +17,9 @@
   interface Props {
     tab: 'saved' | 'hidden'
     ontab: (tab: 'saved' | 'hidden') => void
-    onback: () => void
   }
 
-  let { tab, ontab, onback }: Props = $props()
+  let { tab, ontab }: Props = $props()
 
   let query = $state('')
   let language = $state('all')
@@ -40,8 +39,6 @@
   })
   const matched = $derived(applyFilters(entries, filter))
 </script>
-
-<button type="button" class="back" onclick={onback}>← Feed</button>
 
 <div class="head">
   <h1 tabindex="-1">{tab === 'saved' ? 'Saved' : 'Hidden'}</h1>
@@ -85,9 +82,6 @@
 {/if}
 
 {#if matched.length}
-  <p class="how">
-    {tab === 'saved' ? 'Swipe a row left to remove it.' : 'Swipe right to save, left to bring a repo back.'}
-  </p>
   <RowList context={tab}>
     <ul>
       {#each matched.slice(0, limit) as entry, index (`${tab}|${entry.repo.full_name}`)}
@@ -105,11 +99,11 @@
     {#if !triage.ready}
       Loading…
     {:else if isFiltered(filter)}
-      Nothing matches these filters.
+      No matches.
     {:else if tab === 'saved'}
-      Nothing saved yet. Swipe a repo to the right to keep it.
+      Nothing saved yet.
     {:else}
-      Nothing hidden. Repos you swipe to the left end up here.
+      Nothing hidden.
     {/if}
   </p>
 {/if}
@@ -120,7 +114,7 @@
     flex-wrap: wrap;
     align-items: baseline;
     gap: 8px 24px;
-    padding: 8px 16px 20px;
+    padding: 32px 16px 20px;
   }
 
   .tools {
@@ -144,11 +138,5 @@
   .tools > div {
     display: flex;
     min-width: 0;
-  }
-
-  .how {
-    margin: 14px 16px 4px;
-    color: var(--ink-3);
-    font-size: 13px;
   }
 </style>

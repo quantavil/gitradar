@@ -99,7 +99,7 @@
 </div>
 
 <form onsubmit={verify}>
-  <label for="ai-key">1. API key</label>
+  <label for="ai-key">API key</label>
   <div class="line">
     <input
       id="ai-key"
@@ -121,8 +121,8 @@
     {#if status}
       {status.text}
     {:else if verified}
-      Saved key in use.
-      <button type="button" class="link" onclick={forget}>Remove it</button>
+      Key saved.
+      <button type="button" class="link" onclick={forget}>Remove</button>
     {:else}
       <a class="link" href={provider.keyUrl} target="_blank" rel="noopener noreferrer">Get your {provider.label} key</a>
     {/if}
@@ -130,13 +130,13 @@
 </form>
 
 <fieldset>
-  <legend>2. Model</legend>
+  <legend>Model</legend>
   {#if loading}
     <p class="note">Fetching models…</p>
   {:else if listError}
     <p class="status error">{listError}</p>
   {:else if models.length === 0}
-    <p class="note">Verify your key to see the models it can use.</p>
+    <p class="note">Verify your key first.</p>
   {:else}
     <input
       type="search"
@@ -163,33 +163,25 @@
       {/each}
     </div>
     {#if matches.length > shown.length}
-      <p class="note">Showing {shown.length} of {matches.length}. Search to narrow it down.</p>
+      <p class="note">Showing {shown.length} of {matches.length}</p>
     {/if}
   {/if}
 </fieldset>
 
 <div class="interests">
-  <label for="ai-interests">3. What interests you <small>(optional)</small></label>
+  <label for="ai-interests">Interests <small>(optional)</small></label>
   <textarea
     id="ai-interests"
     class="field"
     rows="2"
     maxlength="300"
-    placeholder="For example: coding agents, self-hosting, Linux tools"
+    placeholder="Coding agents, self-hosting, Linux tools"
     value={ai.interests}
     oninput={(event) => (ai.interests = event.currentTarget.value)}
   ></textarea>
 </div>
 
-<p class={['ready', { on: ai.ready }]} role="status">
-  {ai.ready
-    ? `Ready. Highlight uses ${chosen?.name ?? ai.model}.`
-    : 'Highlight turns on once a key and a model are set.'}
-</p>
-<p class="note">
-  Your key stays in this browser, is sent only to {provider.label}, and is left out of backups. Anyone using this
-  browser profile can read it, so give it a spending limit.
-</p>
+<p class="note">The key stays in this browser. Give it a spending limit.</p>
 
 <style>
   form,
@@ -301,17 +293,5 @@
     font-size: 12.5px;
     font-weight: 400;
     overflow-wrap: anywhere;
-  }
-
-  .ready {
-    padding: 12px 14px;
-    border-radius: 12px;
-    background: var(--panel);
-    font-weight: 600;
-    font-size: 13.5px;
-  }
-
-  .ready.on {
-    background: var(--wash);
   }
 </style>
