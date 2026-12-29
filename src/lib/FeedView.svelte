@@ -69,6 +69,12 @@
     selection.clear()
   }
 
+  const visibleReports = $derived(
+    feed.reports
+      .map((report, offset) => ({ report, index: feed.start + offset }))
+      .filter(({ report }) => report.repos.length > 0),
+  )
+
   const others = $derived(TIMEFRAMES.filter((item) => item.id !== feed.shownTimeframe && item.id !== 'daily'))
 </script>
 
@@ -159,42 +165,42 @@
           </ul>
         </section>
       {/if}
-      {#each feed.reports as report, offset (report.key)}
-        {const heading = $derived(feed.nameAt(feed.start + offset))}
-        <section data-index={feed.start + offset}>
+      {#each visibleReports as { report, index } (report.key)}
+        {const heading = $derived(feed.nameAt(index))}
+        <section data-index={index}>
           <h2>{heading.title} <small>{heading.sub}</small></h2>
-          {#if report.repos.length}
-            <ul>
-              {#each report.repos as repo (repo.full_name)}
-                <RepoRow {repo} period={report.key} rank={repo.rank} />
-              {/each}
-            </ul>
-            <div class="read-all">
-              <button type="button" aria-label="Mark {heading.short} read" onclick={() => readAll(report.repos)}>
-                <span class="label">Mark read</span>
-              </button>
-            </div>
-          {:else}
-            <div class="empty caught-up">
-              {#if feed.query.trim()}
-                <p>No matches for “{feed.query.trim()}”.</p>
-                <button type="button" class="link" onclick={() => feed.setQuery('')}>Clear filter</button>
-              {:else}
-                <p>All caught up for {heading.short}.</p>
-                <div class="empty-actions">
-                  {#if feed.hasMore}
-                    <button type="button" class="link" onclick={() => feed.more()}>Show older</button>
-                  {/if}
-                  {#if triage.hidden.length}
-                    <button type="button" class="link" onclick={onhidden}>View hidden</button>
-                  {/if}
-                </div>
-              {/if}
-            </div>
-          {/if}
+          <ul>
+            {#each report.repos as repo (repo.full_name)}
+              <RepoRow {repo} period={report.key} rank={repo.rank} />
+            {/each}
+          </ul>
+          <div class="read-all">
+            <button type="button" aria-label="Mark {heading.short} read" onclick={() => readAll(report.repos)}>
+              <span class="label">Mark read</span>
+            </button>
+          </div>
         </section>
       {/each}
     </RowList>
+
+    {#if visibleReports.length === 0 && !mattered.length}
+      <div class="empty caught-up">
+        {#if feed.query.trim()}
+          <p>No matches for “{feed.query.trim()}”.</p>
+          <button type="button" class="link" onclick={() => feed.setQuery('')}>Clear filter</button>
+        {:else}
+          <p>All caught up.</p>
+          <div class="empty-actions">
+            {#if feed.hasMore}
+              <button type="button" class="link" onclick={() => feed.more()}>Show older</button>
+            {/if}
+            {#if triage.hidden.length}
+              <button type="button" class="link" onclick={onhidden}>View hidden</button>
+            {/if}
+          </div>
+        {/if}
+      </div>
+    {/if}
 
     {#if feed.hasMore}
       {#key feed.reports.length}
