@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { selectionActions } from './actions'
   import { feed } from './feed.svelte'
   import { periodName } from './format'
   import { highlighter, type Scope } from './highlight.svelte'
@@ -7,11 +8,12 @@
   import RepoRow from './RepoRow.svelte'
   import RowList from './RowList.svelte'
   import Select from './Select.svelte'
+  import { selection } from './selection.svelte'
   import SelectionBar from './SelectionBar.svelte'
   import { browserStorage, writeJson } from './storage'
   import Timeline from './Timeline.svelte'
   import { triage } from './triage.svelte'
-  import { LANGUAGES, SORTS, TIMEFRAMES, type SortKey } from './types'
+  import { LANGUAGES, SORTS, TIMEFRAMES, type Repo, type SortKey } from './types'
 
   interface Props {
     scope: Scope
@@ -60,6 +62,11 @@
     const asked = periodName(date, 'daily').short
     const from = feed.all.length ? ` These begin at ${feed.nameAt(feed.all.length - 1).short}.` : ''
     return `There is no ${length} report for ${asked}.${from}`
+  }
+
+  function readAll(repos: Repo[]) {
+    selectionActions(repos).hide()
+    selection.clear()
   }
 
   const others = $derived(TIMEFRAMES.filter((item) => item.id !== feed.shownTimeframe && item.id !== 'daily'))
@@ -147,8 +154,13 @@
                 <RepoRow {repo} period={report.key} rank={repo.rank} />
               {/each}
             </ul>
+            <div class="read-all">
+              <button type="button" aria-label="Mark {heading.short} read" onclick={() => readAll(report.repos)}>
+                Mark read
+              </button>
+            </div>
           {:else}
-            <p class="empty">You have hidden these, or they appear in a newer report above.</p>
+            <p class="empty">You have saved or hidden these, or they appear in a newer report above.</p>
           {/if}
         </section>
       {/each}
@@ -230,6 +242,49 @@
     to {
       opacity: 0.45;
     }
+  }
+
+  /* Let the centered rule close the section without doubling the last row's divider. */
+  section ul:has(+ .read-all) > :global(li:last-child) :global(.face::after) {
+    content: none;
+  }
+
+  .read-all {
+    display: flex;
+    align-items: center;
+    padding: 16px 16px 0;
+  }
+
+  .read-all::before,
+  .read-all::after {
+    content: '';
+    flex: 1;
+    border-bottom: 1px solid var(--hair);
+  }
+
+  .read-all button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 6px 18px;
+    border: 1px solid var(--hair-2);
+    border-radius: 99px;
+    color: var(--ink-3);
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+    transition:
+      color 0.15s,
+      border-color 0.15s,
+      background-color 0.15s;
+  }
+
+  .read-all button:hover,
+  .read-all button:focus-visible {
+    border-color: var(--ink-3);
+    background: var(--panel);
+    color: var(--ink);
   }
 
   footer {

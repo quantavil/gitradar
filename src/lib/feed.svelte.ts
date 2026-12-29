@@ -72,7 +72,10 @@ export class Feed {
     const seen = new Set<string>()
     const compare = SORT_COMPARERS[this.#sort]
     return this.#all.slice(this.#start, this.#last + 1).map(({ key, repos }) => {
-      const fresh = repos.filter((repo) => !seen.has(nameOf(repo)) && !this.#triage.isHidden(repo.full_name))
+      const fresh = repos.filter(
+        (repo) =>
+          !seen.has(nameOf(repo)) && !this.#triage.isHidden(repo.full_name) && !this.#triage.isSaved(repo.full_name),
+      )
       for (const repo of fresh) seen.add(nameOf(repo))
       return { key, repos: fresh.sort(compare) }
     })
@@ -83,7 +86,7 @@ export class Feed {
     const found = new Map<string, { repo: Repo; times: number; gained: number }>()
     for (const report of this.#all.slice(this.#start, this.#last + 1)) {
       for (const repo of report.repos) {
-        if (this.#triage.isHidden(repo.full_name)) continue
+        if (this.#triage.isHidden(repo.full_name) || this.#triage.isSaved(repo.full_name)) continue
         const entry = found.get(nameOf(repo))
         if (entry) {
           entry.times += 1

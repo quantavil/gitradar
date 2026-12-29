@@ -140,12 +140,19 @@ describe('Feed', () => {
     expect(feed.isRange).toBe(false)
   })
 
-  it('leaves hidden repos out and keeps saved ones', async () => {
+  it('leaves saved and hidden repos out of reports and rollup', async () => {
     const feed = new Feed(triage)
     await feed.load()
 
     triage.save(DAILY[0])
     triage.hide(DAILY[1])
+    expect(summary(feed)).toEqual([['2026-10-18', ['c/three']]])
+
+    feed.selectRange(2, 0)
+    expect(feed.rollup.map((item) => item.full_name)).toEqual(['c/three', 'd/four', 'e/five'])
+
+    triage.unsave(DAILY[0].full_name)
+    feed.show(0)
     expect(summary(feed)).toEqual([['2026-10-18', ['a/one', 'c/three']]])
   })
 
