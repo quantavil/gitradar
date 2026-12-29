@@ -1,4 +1,4 @@
-import type { Entry, Option, Timeframe } from './types'
+import type { Entry, Option, Repo, Timeframe } from './types'
 import { TIMEFRAMES } from './types'
 
 export type CollectionSort = 'recent' | 'stars' | 'gained' | 'name'
@@ -25,14 +25,22 @@ export function sortEntries(entries: Entry[], sort: CollectionSort): Entry[] {
   return [...entries].sort(compare[sort])
 }
 
+export function queryTerms(query: string): string[] {
+  return query.trim().toLowerCase().split(/\s+/).filter(Boolean)
+}
+
+/** True when every term appears in the repo's name, description, language or tags. */
+export function matchesQuery(repo: Repo, terms: string[]): boolean {
+  if (terms.length === 0) return true
+  const haystack = [repo.full_name, repo.description, repo.language, ...repo.tags].join('\n').toLowerCase()
+  return terms.every((term) => haystack.includes(term))
+}
+
 /** Every whitespace-separated term must appear in the name, description, language or a tag. */
 export function filterEntries(entries: Entry[], query: string): Entry[] {
-  const terms = query.trim().toLowerCase().split(/\s+/).filter(Boolean)
+  const terms = queryTerms(query)
   if (terms.length === 0) return entries
-  return entries.filter(({ repo }) => {
-    const haystack = [repo.full_name, repo.description, repo.language, ...repo.tags].join('\n').toLowerCase()
-    return terms.every((term) => haystack.includes(term))
-  })
+  return entries.filter(({ repo }) => matchesQuery(repo, terms))
 }
 
 /** The archive a stored repo came from, read from the shape of its period key. */

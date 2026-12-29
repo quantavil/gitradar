@@ -1,3 +1,4 @@
+import { transition } from './motion'
 import { toast } from './toast.svelte'
 import { triage } from './triage.svelte'
 import type { Repo } from './types'
@@ -14,24 +15,24 @@ const shortName = (repo: Repo): string => repo.full_name.split('/')[1] ?? repo.f
 const undoable = (message: string) => toast.show(message, { label: 'Undo', run: () => triage.undo() })
 
 function save(repo: Repo): void {
-  triage.save(repo)
+  transition(() => triage.save(repo))
   undoable(`Saved ${shortName(repo)}`)
 }
 
 function unsave(repo: Repo): void {
-  triage.unsave(repo.full_name)
+  transition(() => triage.unsave(repo.full_name))
   undoable(`Removed ${shortName(repo)} from Saved`)
 }
 
 function hide(repo: Repo): void {
   const saved = triage.isSaved(repo.full_name)
-  triage.hide(repo)
+  transition(() => triage.hide(repo))
   // Saved repos stay in the feed, so hiding one has to say what else it did.
   undoable(saved ? `Hid ${shortName(repo)} and removed it from Saved` : `Hid ${shortName(repo)}`)
 }
 
 function unhide(repo: Repo): void {
-  triage.unhide(repo.full_name)
+  transition(() => triage.unhide(repo.full_name))
   undoable(`${shortName(repo)} is back in the feed`)
 }
 
@@ -55,7 +56,7 @@ const count = (repos: Repo[]): string => (repos.length === 1 ? '1 repo' : `${rep
 export function selectionActions(repos: Repo[]): { save: () => void; hide: () => void } {
   return {
     save: () => {
-      triage.saveMany(repos)
+      transition(() => triage.saveMany(repos))
       undoable(`Saved ${count(repos)}`)
     },
     // A sweep over many rows never takes anything out of Saved.
@@ -63,7 +64,7 @@ export function selectionActions(repos: Repo[]): { save: () => void; hide: () =>
       const loose = repos.filter((repo) => !triage.isSaved(repo.full_name))
       const kept = repos.length - loose.length
       if (loose.length === 0) return toast.show('Saved repos stay. Hide them one at a time.')
-      triage.hideMany(loose)
+      transition(() => triage.hideMany(loose))
       undoable(kept ? `Hid ${count(loose)}, kept ${kept} saved` : `Hid ${count(loose)}`)
     },
   }

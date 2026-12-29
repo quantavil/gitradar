@@ -1,4 +1,5 @@
 import { fetchArchive } from './client'
+import { matchesQuery, queryTerms } from './collection'
 import { keyFor, periodName, today, type PeriodName } from './format'
 import { patchPrefs, readPrefs, triage as sharedTriage, type Triage } from './triage.svelte'
 import type { Repo, Report, SortKey, Timeframe } from './types'
@@ -52,6 +53,7 @@ export class Feed {
   #timeframe = $state<Timeframe>('daily')
   #language = $state('all')
   #sort = $state<SortKey>('trending')
+  #query = $state('')
   #status = $state<FeedStatus>('idle')
   #error = $state<string | null>(null)
   // Kept on failure so the last good archive stays on screen.
@@ -71,10 +73,14 @@ export class Feed {
   readonly #reports = $derived.by((): Report[] => {
     const seen = new Set<string>()
     const compare = SORT_COMPARERS[this.#sort]
+    const terms = queryTerms(this.#query)
     return this.#all.slice(this.#start, this.#last + 1).map(({ key, repos }) => {
       const fresh = repos.filter(
         (repo) =>
-          !seen.has(nameOf(repo)) && !this.#triage.isHidden(repo.full_name) && !this.#triage.isSaved(repo.full_name),
+          !seen.has(nameOf(repo)) &&
+          !this.#triage.isHidden(repo.full_name) &&
+          !this.#triage.isSaved(repo.full_name) &&
+          matchesQuery(repo, terms),
       )
       for (const repo of fresh) seen.add(nameOf(repo))
       return { key, repos: fresh.sort(compare) }
@@ -83,10 +89,12 @@ export class Feed {
   // Across a selected range: repos that appear most often first, then by stars gained.
   readonly #rollup = $derived.by((): Repo[] => {
     if (this.#end === null) return []
+    const terms = queryTerms(this.#query)
     const found = new Map<string, { repo: Repo; times: number; gained: number }>()
     for (const report of this.#all.slice(this.#start, this.#last + 1)) {
       for (const repo of report.repos) {
         if (this.#triage.isHidden(repo.full_name) || this.#triage.isSaved(repo.full_name)) continue
+        if (!matchesQuery(repo, terms)) continue
         const entry = found.get(nameOf(repo))
         if (entry) {
           entry.times += 1
@@ -122,6 +130,10 @@ export class Feed {
 
   get sort(): SortKey {
     return this.#sort
+  }
+
+  get query(): string {
+    return this.#query
   }
 
   get status(): FeedStatus {
@@ -278,6 +290,10 @@ export class Feed {
     if (sort === this.#sort) return
     this.#sort = sort
     patchPrefs({ sort })
+  }
+
+  setQuery(query: string): void {
+    this.#query = query
   }
 }
 

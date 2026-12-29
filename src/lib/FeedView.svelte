@@ -78,17 +78,32 @@
   <Timeline />
 
   <div class="filters">
-    <div>
-      <Select value={feed.language} options={LANGUAGES} onchange={(id) => feed.setLanguage(id)} ariaLabel="Language" />
-    </div>
-    <div>
-      <Select
-        value={feed.sort}
-        options={SORTS}
-        onchange={(id) => feed.setSort(id as SortKey)}
-        ariaLabel="Sort"
-        align="end"
-      />
+    <input
+      type="search"
+      class="field"
+      placeholder="Filter repos"
+      aria-label="Filter repositories"
+      value={feed.query}
+      oninput={(event) => feed.setQuery(event.currentTarget.value)}
+    />
+    <div class="selects">
+      <div>
+        <Select
+          value={feed.language}
+          options={LANGUAGES}
+          onchange={(id) => feed.setLanguage(id)}
+          ariaLabel="Language"
+        />
+      </div>
+      <div>
+        <Select
+          value={feed.sort}
+          options={SORTS}
+          onchange={(id) => feed.setSort(id as SortKey)}
+          ariaLabel="Sort"
+          align="end"
+        />
+      </div>
     </div>
   </div>
 
@@ -156,11 +171,26 @@
             </ul>
             <div class="read-all">
               <button type="button" aria-label="Mark {heading.short} read" onclick={() => readAll(report.repos)}>
-                Mark read
+                <span class="label">Mark read</span>
               </button>
             </div>
           {:else}
-            <p class="empty">You have saved or hidden these, or they appear in a newer report above.</p>
+            <div class="empty caught-up">
+              {#if feed.query.trim()}
+                <p>No matches for “{feed.query.trim()}”.</p>
+                <button type="button" class="link" onclick={() => feed.setQuery('')}>Clear filter</button>
+              {:else}
+                <p>All caught up for {heading.short}.</p>
+                <div class="empty-actions">
+                  {#if feed.hasMore}
+                    <button type="button" class="link" onclick={() => feed.more()}>Show older</button>
+                  {/if}
+                  {#if triage.hidden.length}
+                    <button type="button" class="link" onclick={onhidden}>View hidden</button>
+                  {/if}
+                </div>
+              {/if}
+            </div>
           {/if}
         </section>
       {/each}
@@ -186,14 +216,40 @@
 <style>
   .filters {
     display: flex;
-    justify-content: flex-end;
-    gap: 4px;
-    padding: 14px 12px 0;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+    padding: 14px 16px 0;
   }
 
-  .filters > div {
+  .filters .field {
+    flex: 1 1 220px;
+    max-width: 320px;
+    height: 36px;
+    font-size: 14px;
+  }
+
+  .selects {
+    display: flex;
+    gap: 4px;
+    margin-left: auto;
+  }
+
+  .selects > div {
     display: flex;
     min-width: 0;
+  }
+
+  @media (max-width: 719px) {
+    .filters .field {
+      flex-basis: 100%;
+      max-width: none;
+    }
+
+    .selects {
+      width: 100%;
+      justify-content: flex-end;
+    }
   }
 
   .hint {
@@ -252,7 +308,7 @@
   .read-all {
     display: flex;
     align-items: center;
-    padding: 16px 16px 0;
+    padding: 22px 16px 0;
   }
 
   .read-all::before,
@@ -263,27 +319,80 @@
   }
 
   .read-all button {
+    position: relative;
     display: inline-flex;
     align-items: center;
-    justify-content: center;
-    padding: 6px 18px;
-    border: 1px solid var(--hair-2);
-    border-radius: 99px;
+    gap: 10px;
+    padding: 0 10px;
     color: var(--ink-3);
-    font-size: 12px;
-    font-weight: 500;
-    letter-spacing: 0.02em;
+    transition: color 0.15s;
+  }
+
+  /* Delicate diamond ornaments connecting the hairline rules into the stamp. */
+  .read-all button::before,
+  .read-all button::after {
+    content: '';
+    width: 5px;
+    height: 5px;
+    border: 1px solid var(--hair-2);
+    transform: rotate(45deg);
+    transition:
+      border-color 0.15s,
+      background-color 0.15s;
+  }
+
+  .read-all .label {
+    padding: 6px 16px;
+    border: 1px solid var(--hair-2);
+    border-radius: 2px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
     white-space: nowrap;
     transition:
-      color 0.15s,
       border-color 0.15s,
       background-color 0.15s;
   }
 
   .read-all button:hover,
   .read-all button:focus-visible {
-    border-color: var(--ink-3);
+    color: var(--ink);
+  }
+
+  .read-all button:hover::before,
+  .read-all button:hover::after,
+  .read-all button:focus-visible::before,
+  .read-all button:focus-visible::after {
+    border-color: var(--ink);
+    background: var(--mark);
+  }
+
+  .read-all button:hover .label,
+  .read-all button:focus-visible .label {
+    border-color: var(--ink);
     background: var(--panel);
+  }
+
+  .caught-up {
+    display: grid;
+    gap: 8px;
+    justify-items: start;
+  }
+
+  .empty-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    font-size: 13px;
+  }
+
+  .caught-up .link {
+    color: var(--ink-2);
+    font-size: 13px;
+  }
+
+  .caught-up .link:hover {
     color: var(--ink);
   }
 

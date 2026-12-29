@@ -125,15 +125,20 @@ export interface PeriodName {
 const dayMonth = (date: Date): string => `${date.getUTCDate()} ${shortMonth(date.getUTCMonth())}`
 
 /** Unrecognised keys fall back to the raw key so a schema change stays visible. */
-export function periodName(key: string, timeframe: Timeframe): PeriodName {
+export function periodName(
+  key: string,
+  timeframe: Timeframe,
+  currentYear: number = new Date().getUTCFullYear(),
+): PeriodName {
   const raw = { title: key, sub: '', short: key }
   if (timeframe === 'daily') {
     const date = new Date(`${key}T00:00:00Z`)
     if (!/^\d{4}-\d{2}-\d{2}$/.test(key) || Number.isNaN(date.getTime())) return raw
+    const year = date.getUTCFullYear()
     return {
       title: `${date.getUTCDate()} ${MONTHS[date.getUTCMonth()]}`,
-      sub: `${WEEKDAYS[date.getUTCDay()]}, ${date.getUTCFullYear()}`,
-      short: `${dayMonth(date)} ${date.getUTCFullYear()}`,
+      sub: year === currentYear ? WEEKDAYS[date.getUTCDay()] : `${WEEKDAYS[date.getUTCDay()]}, ${year}`,
+      short: `${dayMonth(date)} ${year}`,
     }
   }
   if (timeframe === 'weekly') {

@@ -206,6 +206,21 @@ describe('Feed', () => {
     expect(feed.error).toBeNull()
   })
 
+  it('filters repos by query across reports and rollup', async () => {
+    const feed = new Feed(triage)
+    await feed.load()
+
+    feed.setQuery('two')
+    expect(summary(feed)).toEqual([['2026-10-18', ['b/two']]])
+
+    feed.selectRange(2, 0)
+    expect(feed.rollup.map((item) => item.full_name)).toEqual(['b/two'])
+
+    feed.setQuery('')
+    feed.show(0)
+    expect(summary(feed)).toEqual([['2026-10-18', ['a/one', 'b/two', 'c/three']]])
+  })
+
   it('persists timeframe, language and sort and restores them for a new feed', () => {
     const feed = new Feed(triage)
     feed.setTimeframe('monthly')

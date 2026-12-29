@@ -67,7 +67,12 @@ describe('isNewRepo', () => {
 
 describe('periodName', () => {
   it('names each kind of report', () => {
-    expect(periodName('2026-10-17', 'daily')).toEqual({
+    expect(periodName('2026-10-17', 'daily', 2026)).toEqual({
+      title: '17 October',
+      sub: 'Saturday',
+      short: '17 Oct 2026',
+    })
+    expect(periodName('2026-10-17', 'daily', 2027)).toEqual({
       title: '17 October',
       sub: 'Saturday, 2026',
       short: '17 Oct 2026',
